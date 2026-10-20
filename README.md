@@ -110,3 +110,4 @@ src/
   store/            состояние карты (Zustand)
   styles/           токены бренда и стили пинов
 ```
+"# petsplace-map" 
