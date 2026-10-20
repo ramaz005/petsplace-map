@@ -1,0 +1,57 @@
+import { LOST_PETS, PLACES } from '@/data/places'
+import { AddPlaceDialog } from '@/features/add-place/add-place-dialog'
+import { LostDetails } from '@/features/lost/lost-details'
+import { ReportLostDialog } from '@/features/lost/report-lost-dialog'
+import { CategoryChips, SearchField, ToggleChips } from '@/features/places/filters-bar'
+import { PlaceDetails } from '@/features/places/place-details'
+import { PlaceList } from '@/features/places/place-list'
+import { ReminderCard } from '@/features/reminder/reminder-card'
+import { SeasonTip } from '@/features/reminder/season-tip'
+import type { CategoryFilter, PlaceResult } from '@/lib/filters'
+import { useMapStore } from '@/store/map-store'
+
+interface PanelContentProps {
+  results: PlaceResult[]
+  counts: Record<CategoryFilter, number>
+  minutes: number
+  variant: 'desktop' | 'mobile'
+}
+
+/** Содержимое боковой панели (десктоп) и шторки (телефон): одно и то же, разная упаковка */
+export function PanelContent({ results, counts, minutes, variant }: PanelContentProps) {
+  const selectedId = useMapStore((s) => s.selectedId)
+  const selectedLostId = useMapStore((s) => s.selectedLostId)
+  const selectedPlace = PLACES.find((p) => p.id === selectedId)
+  const selectedLost = LOST_PETS.find((p) => p.id === selectedLostId)
+
+  if (selectedLost) return <LostDetails pet={selectedLost} />
+  if (selectedPlace) return <PlaceDetails place={selectedPlace} minutes={minutes} />
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ReminderCard />
+      <SeasonTip />
+      {variant === 'desktop' && (
+        <>
+          <SearchField />
+          <CategoryChips counts={counts} />
+        </>
+      )}
+      <ToggleChips />
+      <PlaceList results={results} minutes={minutes} />
+      <p className="pb-2 text-[12px] leading-relaxed text-grey-light">
+        Демо-версия: названия мест и акции вымышлены. Подложка © OpenStreetMap, OpenFreeMap.
+      </p>
+    </div>
+  )
+}
+
+/** Диалоги монтируются один раз на всё приложение */
+export function AppDialogs() {
+  return (
+    <>
+      <AddPlaceDialog />
+      <ReportLostDialog />
+    </>
+  )
+}
