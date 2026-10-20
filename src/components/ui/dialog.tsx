@@ -28,26 +28,28 @@ export function Dialog({ open, title, description, onClose, children }: DialogPr
       ref={ref}
       onClose={onClose}
       aria-labelledby="dialog-title"
-      className="m-auto w-[min(560px,calc(100vw-24px))] rounded-3xl border-0 bg-surface p-0 text-ink shadow-float"
+      className="m-auto w-[min(540px,calc(100vw-24px))] rounded-xl border-0 bg-surface p-0 text-ink shadow-3 open:animate-pop"
     >
-      <div className="flex max-h-[min(86dvh,760px)] flex-col">
-        <header className="flex items-start gap-4 border-b border-line px-6 pt-6 pb-4">
+      <div className="flex max-h-[min(88dvh,780px)] flex-col">
+        <header className="flex items-start gap-4 px-6 pt-6 pb-2">
           <div className="min-w-0 flex-1">
-            <h2 id="dialog-title" className="font-display text-[22px] font-semibold tracking-tight">
+            <h2 id="dialog-title" className="text-[22px] font-semibold tracking-[-0.02em]">
               {title}
             </h2>
-            {description && <p className="mt-1 text-[14px] text-grey">{description}</p>}
+            {description && (
+              <p className="mt-1 text-[14px] leading-snug text-ink-2 text-pretty">{description}</p>
+            )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="grid size-9 place-items-center rounded-full bg-paper text-ink-soft hover:bg-line"
+            className="press grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-2 hover:text-ink"
           >
-            <X size={18} aria-hidden />
+            <X size={18} strokeWidth={1.75} aria-hidden />
           </button>
         </header>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="overflow-y-auto px-6 pt-4 pb-6">{children}</div>
       </div>
     </dialog>
   )

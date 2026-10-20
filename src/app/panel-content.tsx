@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { LOST_PETS, PLACES } from '@/data/places'
 import { AddPlaceDialog } from '@/features/add-place/add-place-dialog'
 import { LostDetails } from '@/features/lost/lost-details'
@@ -21,6 +22,7 @@ interface PanelContentProps {
 export function PanelContent({ results, counts, minutes, variant }: PanelContentProps) {
   const selectedId = useMapStore((s) => s.selectedId)
   const selectedLostId = useMapStore((s) => s.selectedLostId)
+  const openDialog = useMapStore((s) => s.openDialog)
   const selectedPlace = PLACES.find((p) => p.id === selectedId)
   const selectedLost = LOST_PETS.find((p) => p.id === selectedLostId)
 
@@ -32,15 +34,25 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
       <ReminderCard />
       <SeasonTip />
       {variant === 'desktop' && (
-        <>
+        <div className="mt-1 flex flex-col gap-3">
           <SearchField />
           <CategoryChips counts={counts} />
-        </>
+        </div>
       )}
       <ToggleChips />
       <PlaceList results={results} minutes={minutes} />
-      <p className="pb-2 text-[12px] leading-relaxed text-grey-light">
-        Демо-версия: названия мест и акции вымышлены. Подложка © OpenStreetMap, OpenFreeMap.
+      {variant === 'mobile' && (
+        <button
+          type="button"
+          onClick={() => openDialog('add-place')}
+          className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-semibold text-on-primary"
+        >
+          <Plus size={19} strokeWidth={2} aria-hidden />
+          Добавить место
+        </button>
+      )}
+      <p className="pb-1 text-[12px] leading-relaxed text-ink-3">
+        Демо-версия: названия мест и акции вымышлены. Карта © OpenStreetMap, OpenFreeMap.
       </p>
     </div>
   )

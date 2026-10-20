@@ -1,15 +1,16 @@
-import { Cat, ChevronLeft, Dog, Eye, Megaphone, Share2 } from 'lucide-react'
+import { ChevronLeft, Eye, Megaphone, Share2 } from 'lucide-react'
+import { CatIcon, DogIcon } from '@/components/icons/pp-icons'
 import { DEMO_USER_LOCATION } from '@/data/places'
 import type { LostPet } from '@/data/types'
 import { distanceMeters, formatDistance } from '@/lib/geo'
 import { useMapStore } from '@/store/map-store'
 
-/** Карточка пропавшего питомца: соседская взаимопомощь, как в западных DogPack и Pawboost */
+/** Карточка пропавшего питомца: соседская взаимопомощь, как в западных DogPack и PawBoost */
 export function LostDetails({ pet }: { pet: LostPet }) {
   const selectLost = useMapStore((s) => s.selectLost)
   const openDialog = useMapStore((s) => s.openDialog)
   const pushToast = useMapStore((s) => s.pushToast)
-  const Icon = pet.kind === 'dog' ? Dog : Cat
+  const Icon = pet.kind === 'dog' ? DogIcon : CatIcon
   const distance = distanceMeters(DEMO_USER_LOCATION, pet)
 
   const share = async () => {
@@ -27,31 +28,40 @@ export function LostDetails({ pet }: { pet: LostPet }) {
   }
 
   return (
-    <article className="animate-sheet-in" aria-labelledby="lost-title">
+    <article className="animate-rise" aria-labelledby="lost-title">
       <button
         type="button"
         onClick={() => selectLost(null)}
-        className="mb-3 inline-flex h-9 items-center gap-1 rounded-full pr-3 pl-1.5 text-[14px] font-medium text-ink-soft hover:bg-paper"
+        className="press -ml-2 inline-flex h-9 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-[14px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
       >
-        <ChevronLeft size={18} aria-hidden />
+        <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
         Все места
       </button>
 
-      <div className="relative grid h-32 place-items-center overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#f07a7e_0%,#e5484d_100%)] text-white">
-        <span className="absolute -bottom-8 -left-6 size-32 rounded-full bg-white/10" aria-hidden />
-        <Icon size={46} strokeWidth={1.6} aria-hidden />
-        <span className="absolute top-3 left-3 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-[#b4262b]">
-          Ищут · {pet.hoursAgo} ч назад
+      <div className="mt-3 flex items-center gap-4 rounded-lg bg-sos-tint p-4">
+        <span className="relative grid size-16 shrink-0 place-items-center rounded-full bg-sos text-white shadow-2">
+          <span
+            className="absolute inset-0 animate-pulse-ring rounded-full bg-sos/40"
+            aria-hidden
+          />
+          <Icon size={34} strokeWidth={1.6} />
         </span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold tracking-[0.12em] text-sos-text uppercase">
+            Ищут · {pet.hoursAgo}&nbsp;ч назад
+          </p>
+          <h2
+            id="lost-title"
+            className="mt-1 text-[26px] leading-none font-semibold tracking-[-0.02em]"
+          >
+            {pet.name}
+          </h2>
+          <p className="nums mt-1.5 text-[13px] text-ink-2">
+            Видели в {formatDistance(distance)} от вас
+          </p>
+        </div>
       </div>
-
-      <h2 id="lost-title" className="mt-4 font-display text-[24px] font-semibold tracking-tight">
-        {pet.name}
-      </h2>
-      <p className="mt-1 text-[15px] text-ink-soft">{pet.description}</p>
-      <p className="mt-2 text-[14px] text-grey">
-        Последний раз видели в {formatDistance(distance)} от вас
-      </p>
+      <p className="mt-4 text-[15px] leading-relaxed text-ink-2">{pet.description}</p>
 
       <div className="mt-4 grid gap-2">
         <button
@@ -63,32 +73,33 @@ export function LostDetails({ pet }: { pet: LostPet }) {
               description: 'В полной версии — с вашей геопозицией и временем',
             })
           }
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-sos text-[15px] font-semibold text-white hover:brightness-95"
+          className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-sos text-[15px] font-semibold text-white"
         >
-          <Eye size={18} aria-hidden />Я видел(а) {pet.kind === 'dog' ? 'эту собаку' : 'эту кошку'}
+          <Eye size={18} strokeWidth={1.75} aria-hidden />Я видел(а){' '}
+          {pet.kind === 'dog' ? 'эту собаку' : 'эту кошку'}
         </button>
         <button
           type="button"
           onClick={share}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-line text-[15px] font-semibold hover:bg-paper"
+          className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-surface-2 text-[15px] font-semibold"
         >
-          <Share2 size={18} aria-hidden />
+          <Share2 size={18} strokeWidth={1.75} aria-hidden />
           Поделиться объявлением
         </button>
       </div>
 
-      <div className="mt-5 rounded-2xl bg-paper p-4 text-[14px]">
-        <p className="flex items-center gap-2 font-semibold">
-          <Megaphone size={17} aria-hidden />
+      <div className="mt-5 rounded-lg p-4 ring-1 ring-line">
+        <p className="flex items-center gap-2 text-[15px] font-semibold">
+          <Megaphone size={17} strokeWidth={1.75} aria-hidden />
           Потерялся ваш питомец?
         </p>
-        <p className="mt-1 text-grey">
+        <p className="mt-1 text-[14px] text-ink-2">
           Оповестим владельцев питомцев рядом и клиники-партнёры района.
         </p>
         <button
           type="button"
           onClick={() => openDialog('report-lost')}
-          className="mt-3 h-10 rounded-full bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink-soft"
+          className="press mt-3 h-10 rounded-full bg-ink px-4 text-[14px] font-semibold text-surface"
         >
           Сообщить о пропаже
         </button>

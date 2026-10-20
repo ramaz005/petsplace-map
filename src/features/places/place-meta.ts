@@ -1,18 +1,40 @@
-import { Coffee, ShoppingBag, Stethoscope, Trees, type LucideIcon } from 'lucide-react'
+import { CafeIcon, ClinicIcon, ParkIcon, ShopIcon, type PPIcon } from '@/components/icons/pp-icons'
 import type { PetRules, PlaceCategory, PlaceSubtype } from '@/data/types'
 
 interface CategoryMeta {
   label: string
   /** Цвет пина и плитки; тексты на нём только белые */
   color: string
-  icon: LucideIcon
+  /** Светлая подложка плитки в списке */
+  tint: string
+  icon: PPIcon
 }
 
 export const CATEGORY_META: Record<PlaceCategory, CategoryMeta> = {
-  clinic: { label: 'Ветклиники', color: 'var(--color-cat-clinic)', icon: Stethoscope },
-  petfriendly: { label: 'Pet-friendly', color: 'var(--color-cat-petfriendly)', icon: Coffee },
-  park: { label: 'Площадки', color: 'var(--color-cat-park)', icon: Trees },
-  shop: { label: 'Зоомагазины', color: 'var(--color-cat-shop)', icon: ShoppingBag },
+  clinic: {
+    label: 'Ветклиники',
+    color: 'var(--color-cat-clinic)',
+    tint: 'color-mix(in oklab, var(--color-cat-clinic) 12%, var(--color-surface))',
+    icon: ClinicIcon,
+  },
+  petfriendly: {
+    label: 'Pet-friendly',
+    color: 'var(--color-cat-petfriendly)',
+    tint: 'color-mix(in oklab, var(--color-cat-petfriendly) 12%, var(--color-surface))',
+    icon: CafeIcon,
+  },
+  park: {
+    label: 'Площадки',
+    color: 'var(--color-cat-park)',
+    tint: 'color-mix(in oklab, var(--color-cat-park) 14%, var(--color-surface))',
+    icon: ParkIcon,
+  },
+  shop: {
+    label: 'Зоомагазины',
+    color: 'var(--color-cat-shop)',
+    tint: 'color-mix(in oklab, var(--color-cat-shop) 12%, var(--color-surface))',
+    icon: ShopIcon,
+  },
 }
 
 export const SUBTYPE_LABEL: Record<PlaceSubtype, string> = {

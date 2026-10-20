@@ -12,28 +12,28 @@ export function ReminderCard() {
   const startVaccineMode = useMapStore((s) => s.startVaccineMode)
   const exitVaccineMode = useMapStore((s) => s.exitVaccineMode)
   const { title, inDays } = pet.nextVaccine
-  const when = `Через ${inDays} ${plural(inDays, DAYS)}`
 
   if (mode === 'vaccine') {
     return (
       <section
         aria-label="Подбор клиники к прививке"
-        className="rounded-3xl border-2 border-brand bg-brand-tint p-4"
+        className="animate-rise rounded-lg bg-brand-tint p-4 ring-1 ring-brand/40"
       >
         <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand text-white">
-            <Syringe size={19} aria-hidden />
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
+            <Syringe size={18} strokeWidth={1.75} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold text-brand-dark">
-              Подбор клиники к прививке {pet.nameGenitive}
+            <p className="text-[12px] font-semibold tracking-[0.1em] text-brand-text uppercase">
+              Подбор клиники · {pet.name}
             </p>
-            <p className="mt-0.5 font-display text-[17px] leading-snug font-semibold">{title}</p>
-            <p className="mt-1.5 text-[13px] text-ink-soft">
+            <p className="mt-1 text-[17px] leading-snug font-semibold text-balance">{title}</p>
+            <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-ink-2">
               <Star
                 size={13}
-                className="mr-1 inline-block align-[-2px] text-partner"
+                className="shrink-0 text-partner"
                 fill="currentColor"
+                strokeWidth={0}
                 aria-hidden
               />
               Партнёры PetsPlace первыми, с их предложениями
@@ -43,9 +43,9 @@ export function ReminderCard() {
             type="button"
             onClick={exitVaccineMode}
             aria-label="Выйти из подбора клиник"
-            className="grid size-8 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-white"
+            className="press grid size-8 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-surface"
           >
-            <X size={17} aria-hidden />
+            <X size={17} strokeWidth={1.75} aria-hidden />
           </button>
         </div>
       </section>
@@ -55,24 +55,41 @@ export function ReminderCard() {
   return (
     <section
       aria-label="Ближайшая прививка"
-      className="relative overflow-hidden rounded-3xl bg-[linear-gradient(140deg,#86c232_0%,#5e9a12_100%)] p-4 text-white shadow-[0_14px_28px_-18px_rgb(60_110_10/0.9)]"
+      className="grain relative overflow-hidden rounded-lg bg-[linear-gradient(155deg,oklch(40%_0.085_135),oklch(30%_0.07_138))] p-5 text-white shadow-2"
     >
+      {/* Мягкое свечение фирменного зелёного: единственный «яркий» элемент панели */}
       <span
-        className="pointer-events-none absolute -top-10 -right-8 size-36 rounded-full bg-white/10"
+        className="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-[radial-gradient(closest-side,oklch(76%_0.17_128/0.55),transparent)]"
         aria-hidden
       />
-      <p className="text-[12px] font-semibold tracking-[0.08em] text-white/85 uppercase">
-        {when} · прививка {pet.nameGenitive}
-      </p>
-      <p className="mt-1.5 font-display text-[20px] leading-tight font-semibold">{title}</p>
-      <button
-        type="button"
-        onClick={startVaccineMode}
-        className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-semibold text-brand-dark hover:bg-brand-tint"
-      >
-        Клиники рядом
-        <ArrowRight size={16} aria-hidden />
-      </button>
+      <div className="relative flex items-end gap-4">
+        <span className="nums text-[64px] leading-[0.82] font-semibold tracking-[-0.05em]">
+          {inDays}
+        </span>
+        <span className="pb-0.5">
+          <span className="block text-[13px] text-white/70">
+            {plural(inDays, DAYS)} до прививки {pet.nameGenitive}
+          </span>
+          <span className="mt-0.5 block text-[17px] leading-tight font-semibold text-balance">
+            {title}
+          </span>
+        </span>
+      </div>
+      <div className="relative mt-4 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={startVaccineMode}
+          className="press inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-semibold text-[oklch(30%_0.07_138)] hover:bg-[oklch(96%_0.03_125)]"
+        >
+          Клиники рядом
+          <ArrowRight size={16} strokeWidth={2} aria-hidden />
+        </button>
+        <span className="text-right text-[12px] leading-tight text-white/60">
+          У партнёров
+          <br />
+          скидки до 15 %
+        </span>
+      </div>
     </section>
   )
 }

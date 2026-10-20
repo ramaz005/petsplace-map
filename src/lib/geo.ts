@@ -15,9 +15,10 @@ export function distanceMeters(a: LngLat, b: LngLat): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h))
 }
 
+/** Число и единица через неразрывный пробел: «530 м» не разорвётся на две строки */
 export function formatDistance(meters: number): string {
-  if (meters < 1000) return `${Math.round(meters / 10) * 10} м`
-  return `${(meters / 1000).toFixed(1).replace('.', ',')} км`
+  if (meters < 1000) return `${Math.round(meters / 10) * 10}\u00a0м`
+  return `${(meters / 1000).toFixed(1).replace('.', ',')}\u00a0км`
 }
 
 export function walkingMinutes(meters: number): number {

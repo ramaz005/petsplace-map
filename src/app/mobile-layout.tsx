@@ -7,9 +7,9 @@ import { usePlaceResults } from '@/features/places/use-place-results'
 import { useMapStore, type SheetState } from '@/store/map-store'
 import { PanelContent } from './panel-content'
 
-/** Высота шапки с поиском и чипсами на телефоне, px */
-const TOP_BAR_HEIGHT = 116
-const PEEK_HEIGHT = 228
+/** Высота плавающей шапки с поиском и чипсами, px */
+const TOP_BAR_HEIGHT = 124
+const PEEK_HEIGHT = 244
 const SWIPE_THRESHOLD = 40
 
 function useViewportHeight(): number {
@@ -25,6 +25,7 @@ function useViewportHeight(): number {
 
 const ORDER: SheetState[] = ['peek', 'half', 'full']
 
+/** Телефон: карта на весь экран, поиск парит сверху, список — шторка снизу */
 export function MobileLayout() {
   const { results, counts, minutes } = usePlaceResults()
   const sheet = useMapStore((s) => s.sheet)
@@ -36,8 +37,8 @@ export function MobileLayout() {
 
   const heights: Record<SheetState, number> = {
     peek: PEEK_HEIGHT,
-    half: Math.round(viewportHeight * 0.52),
-    full: viewportHeight - TOP_BAR_HEIGHT + 8,
+    half: Math.round(viewportHeight * 0.54),
+    full: viewportHeight - TOP_BAR_HEIGHT + 4,
   }
   const index = ORDER.indexOf(sheet)
   const step = (direction: 1 | -1) => {
@@ -55,20 +56,22 @@ export function MobileLayout() {
         hideFabs={sheet !== 'peek'}
       />
 
-      <div className="absolute inset-x-0 top-0 z-20 flex flex-col gap-2.5 bg-gradient-to-b from-paper via-paper/90 to-transparent px-4 pt-[max(12px,env(safe-area-inset-top))] pb-4">
-        <div className="flex items-center gap-2">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))]">
+        <div className="glass hairline pointer-events-auto flex h-14 items-center gap-1 rounded-full pr-1 pl-2.5 shadow-2">
           <Logo compact />
           <div className="min-w-0 flex-1">
-            <SearchField />
+            <SearchField floating />
           </div>
           <PetSwitcher compact />
         </div>
-        <CategoryChips counts={counts} />
+        <div className="pointer-events-auto">
+          <CategoryChips counts={counts} floating />
+        </div>
       </div>
 
       <section
         aria-label="Список мест"
-        className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[28px] bg-surface shadow-sheet transition-[height] duration-300 ease-out"
+        className="absolute inset-x-0 bottom-0 z-20 flex flex-col rounded-t-[28px] bg-surface shadow-sheet transition-[height] duration-[480ms] ease-[var(--spring-soft)] motion-reduce:transition-none"
         style={{ height: heights[sheet] }}
       >
         <button
@@ -88,11 +91,11 @@ export function MobileLayout() {
           }}
           className="flex h-7 w-full shrink-0 touch-none items-center justify-center"
         >
-          <span className="h-1.5 w-11 rounded-full bg-line" />
+          <span className="h-[5px] w-10 rounded-full bg-line" />
         </button>
         <div
           key={contentKey}
-          className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(16px,env(safe-area-inset-bottom))]"
+          className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(16px,env(safe-area-inset-bottom))]"
         >
           <PanelContent results={results} counts={counts} minutes={minutes} variant="mobile" />
         </div>
