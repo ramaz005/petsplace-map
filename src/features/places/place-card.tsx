@@ -1,5 +1,5 @@
-import { CircleAlert, Droplet, Star, Users } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { CircleAlert, Star, TicketPercent, Users } from 'lucide-react'
+import type { ReactNode } from 'react'
 import type { PlaceResult } from '@/lib/filters'
 import { formatDistance, walkingMinutes } from '@/lib/geo'
 import { DOGS, plural } from '@/lib/plural'
@@ -12,6 +12,7 @@ interface PlaceCardProps {
   minutes: number
 }
 
+/** Строка списка: одна главная мысль на место — оффер партнёра, предупреждение или «живые» данные */
 export function PlaceCard({ result, minutes }: PlaceCardProps) {
   const { place, distance, fit } = result
   const pet = useActivePet()
@@ -23,6 +24,34 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
   const Icon = meta.icon
   const status = openStatus(place.hours, minutes)
   const dogsNow = place.park ? place.park.dogsNow + (checkedIn ? 1 : 0) : 0
+  const showSubtype = place.category === 'petfriendly' || place.category === 'park'
+
+  let note: { tone: string; icon: ReactNode; text: string } | null = null
+  if (!fit.fits) {
+    note = {
+      tone: 'text-sos-text',
+      icon: <CircleAlert size={14} strokeWidth={1.9} aria-hidden />,
+      text: `Не для ${pet.nameGenitive}: ${fit.reason?.toLowerCase()}`,
+    }
+  } else if (place.partner) {
+    note = {
+      tone: 'text-partner-text',
+      icon: <TicketPercent size={14} strokeWidth={1.9} aria-hidden />,
+      text: place.partner.title,
+    }
+  } else if (place.park) {
+    note = {
+      tone: 'text-amber-text',
+      icon: <Users size={14} strokeWidth={1.9} aria-hidden />,
+      text: `Сейчас ${dogsNow} ${plural(dogsNow, DOGS)}${place.park.offLeash ? ' · можно без поводка' : ''}`,
+    }
+  } else if (place.petRules) {
+    note = {
+      tone: 'text-ink-2',
+      icon: null,
+      text: `${ACCESS_LABEL[place.petRules.access]}${place.petRules.waterBowl ? ' · миска воды' : ''}`,
+    }
+  }
 
   return (
     <li>
@@ -31,54 +60,47 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
         onClick={() => select(place.id)}
         onMouseEnter={() => hover(place.id)}
         onMouseLeave={() => hover(null)}
-        className={`flex w-full gap-3 rounded-2xl p-3 text-left transition-colors ${
-          hovered ? 'bg-paper' : 'hover:bg-paper'
+        className={`flex w-full items-start gap-3.5 rounded-md px-3 py-3 text-left transition-colors duration-150 ${
+          hovered ? 'bg-surface-2' : 'hover:bg-surface-2'
         }`}
       >
         <span
-          className="grid size-12 shrink-0 place-items-center rounded-2xl text-white"
-          style={{ background: meta.color }}
+          className="grid size-11 shrink-0 place-items-center rounded-[14px]"
+          style={{ background: meta.tint, color: meta.color }}
         >
-          <Icon size={21} aria-hidden />
+          <Icon size={22} duotone />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2">
-            <span className="truncate text-[15px] font-semibold">{place.name}</span>
+          <span className="flex items-center gap-1.5">
+            <span className="truncate text-[15px] leading-snug font-semibold">{place.name}</span>
             {place.partner && (
-              <Badge tone="partner" icon={<Star size={11} fill="currentColor" aria-hidden />}>
-                Партнёр
-              </Badge>
+              <Star
+                size={13}
+                strokeWidth={0}
+                fill="currentColor"
+                className="shrink-0 text-partner"
+                aria-label="Партнёр PetsPlace"
+              />
             )}
           </span>
-          <span className="mt-0.5 block text-[13px] text-grey">
-            {SUBTYPE_LABEL[place.subtype]} · {formatDistance(distance)} · {walkingMinutes(distance)}{' '}
-            мин пешком
+          <span className="nums mt-0.5 block text-[13px] text-ink-3">
+            {/* У клиник и зоомагазинов тип и так понятен по иконке */}
+            {showSubtype && `${SUBTYPE_LABEL[place.subtype]} · `}
+            {formatDistance(distance)} ·{' '}
+            <span className={status.isOpen ? 'text-brand-text' : ''}>{status.label}</span>
           </span>
-          <span
-            className={`mt-0.5 block text-[13px] font-medium ${
-              status.isOpen ? 'text-brand-dark' : 'text-grey'
-            }`}
-          >
-            {status.label}
-          </span>
-          <span className="mt-2 flex flex-wrap gap-1.5">
-            {place.partner && <Badge tone="partner">{place.partner.title}</Badge>}
-            {!fit.fits && (
-              <Badge tone="sos" icon={<CircleAlert size={12} aria-hidden />}>
-                Не для {pet.nameGenitive}: {fit.reason?.toLowerCase()}
-              </Badge>
-            )}
-            {place.petRules && fit.fits && <Badge>{ACCESS_LABEL[place.petRules.access]}</Badge>}
-            {place.petRules?.waterBowl && (
-              <Badge icon={<Droplet size={12} aria-hidden />}>Миска воды</Badge>
-            )}
-            {place.park && (
-              <Badge tone="amber" icon={<Users size={12} aria-hidden />}>
-                Сейчас {dogsNow} {plural(dogsNow, DOGS)}
-              </Badge>
-            )}
-            {place.park?.offLeash && <Badge>Без поводка</Badge>}
-          </span>
+          {note && (
+            <span
+              className={`mt-1.5 flex items-center gap-1.5 text-[13px] font-medium ${note.tone}`}
+            >
+              {note.icon}
+              <span className="truncate">{note.text}</span>
+            </span>
+          )}
+        </span>
+        <span className="nums shrink-0 pt-0.5 text-right text-[13px] leading-tight text-ink-3">
+          {walkingMinutes(distance)} мин
+          <span className="block text-[11px]">пешком</span>
         </span>
       </button>
     </li>

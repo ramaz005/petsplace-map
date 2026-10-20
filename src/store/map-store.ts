@@ -7,6 +7,7 @@ export type Mode = 'browse' | 'vaccine'
 export type SheetState = 'peek' | 'half' | 'full'
 export type DialogKind = 'add-place' | 'report-lost' | null
 export type ToastTone = 'success' | 'info' | 'sos'
+export type Theme = 'light' | 'dark'
 
 export interface Toast {
   id: number
@@ -31,6 +32,8 @@ interface MapState {
   toasts: Toast[]
   /** Счётчик для команды карте «вернись ко мне» */
   recenterTick: number
+  /** Дневная или ночная карта: для вечерних прогулок */
+  theme: Theme
 
   setFilter: <K extends keyof PlaceFilters>(key: K, value: PlaceFilters[K]) => void
   resetFilters: () => void
@@ -48,9 +51,18 @@ interface MapState {
   pushToast: (toast: Omit<Toast, 'id'>) => void
   dismissToast: (id: number) => void
   recenter: () => void
+  toggleTheme: () => void
 }
 
 let toastSeq = 0
+
+/** Тема по умолчанию: из ?theme= в ссылке (удобно для показа), иначе из настроек системы */
+function initialTheme(): Theme {
+  if (typeof window === 'undefined') return 'light'
+  const fromUrl = new URLSearchParams(window.location.search).get('theme')
+  if (fromUrl === 'dark' || fromUrl === 'light') return fromUrl
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+}
 
 export const useMapStore = create<MapState>()((set) => ({
   filters: DEFAULT_FILTERS,
@@ -66,6 +78,7 @@ export const useMapStore = create<MapState>()((set) => ({
   favorites: [],
   toasts: [],
   recenterTick: 0,
+  theme: initialTheme(),
 
   setFilter: (key, value) => set((s) => ({ filters: { ...s.filters, [key]: value } })),
   resetFilters: () => set({ filters: DEFAULT_FILTERS, mode: 'browse' }),
@@ -78,10 +91,16 @@ export const useMapStore = create<MapState>()((set) => ({
     })),
   exitVaccineMode: () => set({ mode: 'browse', filters: DEFAULT_FILTERS }),
   setPet: (petId) => set({ petId }),
+  // Наведение сбрасываем: строка списка исчезает раньше, чем успевает прийти mouseleave
   select: (id) =>
-    set((s) => ({ selectedId: id, selectedLostId: null, sheet: id ? 'half' : s.sheet })),
+    set((s) => ({
+      selectedId: id,
+      selectedLostId: null,
+      hoveredId: null,
+      sheet: id ? 'half' : s.sheet,
+    })),
   hover: (id) => set({ hoveredId: id }),
-  selectLost: (id) => set({ selectedLostId: id, selectedId: null }),
+  selectLost: (id) => set({ selectedLostId: id, selectedId: null, hoveredId: null }),
   toggleLost: () => set((s) => ({ showLost: !s.showLost, selectedLostId: null })),
   setSheet: (sheet) => set({ sheet }),
   openDialog: (dialog) => set({ dialog }),
@@ -100,6 +119,7 @@ export const useMapStore = create<MapState>()((set) => ({
   pushToast: (toast) => set((s) => ({ toasts: [...s.toasts, { ...toast, id: ++toastSeq }] })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   recenter: () => set((s) => ({ recenterTick: s.recenterTick + 1 })),
+  toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
 }))
 
 /** Текущий питомец из профиля */

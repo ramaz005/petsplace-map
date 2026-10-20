@@ -11,11 +11,12 @@ import {
   MapPin,
   Navigation,
   Phone,
+  Share2,
   Star,
   Syringe,
-  Users,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { DogIcon } from '@/components/icons/pp-icons'
 import { Badge } from '@/components/ui/badge'
 import { DEMO_USER_LOCATION } from '@/data/places'
 import type { Place } from '@/data/types'
@@ -35,12 +36,12 @@ interface PlaceDetailsProps {
 const verifiedFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
 
 export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
-  const pet = useActivePet()
   const select = useMapStore((s) => s.select)
   const mode = useMapStore((s) => s.mode)
   const isFavorite = useMapStore((s) => s.favorites.includes(place.id))
   const toggleFavorite = useMapStore((s) => s.toggleFavorite)
   const pushToast = useMapStore((s) => s.pushToast)
+  const pet = useActivePet()
 
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
@@ -48,115 +49,132 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
   const status = openStatus(place.hours, minutes)
   const fit = petFit(place, pet)
 
+  const share = async () => {
+    const text = `${place.name}, ${place.address} — на карте PetsPlace`
+    try {
+      await navigator.clipboard.writeText(text)
+      pushToast({ tone: 'success', title: 'Ссылка на место скопирована' })
+    } catch {
+      pushToast({ tone: 'info', title: 'Не удалось скопировать', description: text })
+    }
+  }
+
   return (
-    <article className="animate-sheet-in" aria-labelledby="place-title">
+    <article className="animate-rise" aria-labelledby="place-title">
       <button
         type="button"
         onClick={() => select(null)}
-        className="mb-3 inline-flex h-9 items-center gap-1 rounded-full pr-3 pl-1.5 text-[14px] font-medium text-ink-soft hover:bg-paper"
+        className="press -ml-2 inline-flex h-9 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-[14px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
       >
-        <ChevronLeft size={18} aria-hidden />
+        <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
         {mode === 'vaccine' ? 'К подбору клиник' : 'Все места'}
       </button>
 
-      {/* Обложка: в проде здесь фото места, в демо — фирменная плашка категории */}
-      <div
-        className="relative grid h-32 place-items-center overflow-hidden rounded-3xl text-white"
-        style={{
-          background: `linear-gradient(135deg, color-mix(in oklab, ${meta.color} 78%, white) 0%, ${meta.color} 100%)`,
-        }}
-      >
-        <span className="absolute -bottom-8 -left-6 size-32 rounded-full bg-white/10" aria-hidden />
-        <span className="absolute -top-10 right-6 size-24 rounded-full bg-white/10" aria-hidden />
-        <Icon size={46} strokeWidth={1.6} aria-hidden />
-        {place.partner && (
-          <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold text-partner-text">
-            <Star size={12} fill="currentColor" aria-hidden />
-            Партнёр PetsPlace
+      <header className="mt-3">
+        <p className="flex items-center gap-2 text-[13px] font-medium text-ink-2">
+          <span
+            className="grid size-7 place-items-center rounded-[9px]"
+            style={{ background: meta.tint, color: meta.color }}
+          >
+            <Icon size={16} duotone strokeWidth={1.9} />
           </span>
-        )}
-      </div>
-
-      <header className="mt-4">
-        <h2
-          id="place-title"
-          className="font-display text-[24px] leading-tight font-semibold tracking-tight"
-        >
-          {place.name}
-        </h2>
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[14px] text-grey">
-          <span>{SUBTYPE_LABEL[place.subtype]}</span>
-          {place.rating && (
-            <span className="inline-flex items-center gap-1 text-ink">
-              <Star size={14} className="text-[#f2a40b]" fill="currentColor" aria-hidden />
-              {place.rating.toFixed(1).replace('.', ',')}
-              <span className="text-grey">
-                · {place.reviews} {plural(place.reviews ?? 0, REVIEWS)}
-              </span>
+          {SUBTYPE_LABEL[place.subtype]}
+          {place.partner && (
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-partner-tint px-2.5 py-1 text-[12px] font-semibold text-partner-text">
+              <Star size={12} fill="currentColor" strokeWidth={0} aria-hidden />
+              Партнёр PetsPlace
             </span>
           )}
         </p>
+        <h2
+          id="place-title"
+          className="mt-3 text-[26px] leading-[1.12] font-semibold tracking-[-0.02em] text-balance"
+        >
+          {place.name}
+        </h2>
+        <p className="nums mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-2">
+          {place.rating && (
+            <span className="inline-flex items-center gap-1 font-medium text-ink">
+              <Star
+                size={14}
+                className="text-[oklch(78%_0.16_80)]"
+                fill="currentColor"
+                strokeWidth={0}
+                aria-hidden
+              />
+              {place.rating.toFixed(1).replace('.', ',')}
+            </span>
+          )}
+          {place.reviews && (
+            <span>
+              {place.reviews} {plural(place.reviews, REVIEWS)}
+            </span>
+          )}
+          <span aria-hidden className="text-line">
+            •
+          </span>
+          <span className={status.isOpen ? 'font-medium text-brand-text' : ''}>{status.label}</span>
+        </p>
       </header>
 
-      <div className="mt-4 grid grid-cols-[1fr_auto_auto] gap-2">
+      {/* Ряд действий: главное — маршрут, остальное — круглые кнопки с подписью */}
+      <div className={`mt-5 grid gap-2 ${place.phone ? 'grid-cols-4' : 'grid-cols-3'}`}>
         <a
           href={yandexRouteUrl(place)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand text-[15px] font-semibold text-white hover:bg-brand-strong"
+          aria-label={`Маршрут пешком, ${walkingMinutes(distance)} мин`}
+          className="press flex h-[68px] flex-col items-center justify-center gap-1 rounded-md bg-primary text-on-primary hover:bg-primary-hover"
         >
-          <Navigation size={18} aria-hidden />
-          Маршрут · {walkingMinutes(distance)} мин
+          <Navigation size={19} strokeWidth={1.9} aria-hidden />
+          <span className="nums text-[12px] font-semibold">{walkingMinutes(distance)} мин</span>
         </a>
         {place.phone && (
-          <a
-            href={phoneHref(place.phone)}
-            aria-label={`Позвонить: ${place.phone}`}
-            className="grid size-12 place-items-center rounded-2xl border border-line text-ink hover:bg-paper"
-          >
-            <Phone size={19} aria-hidden />
-          </a>
+          <ActionTile href={phoneHref(place.phone)} label="Позвонить">
+            <Phone size={19} strokeWidth={1.75} aria-hidden />
+          </ActionTile>
         )}
-        <button
-          type="button"
+        <ActionTile
+          label={isFavorite ? 'Сохранено' : 'Сохранить'}
+          pressed={isFavorite}
           onClick={() => {
             toggleFavorite(place.id)
             if (!isFavorite) pushToast({ tone: 'success', title: 'Сохранили в избранное' })
           }}
-          aria-pressed={isFavorite}
-          aria-label={isFavorite ? 'Убрать из избранного' : 'Сохранить в избранное'}
-          className="grid size-12 place-items-center rounded-2xl border border-line hover:bg-paper"
         >
           <Heart
             size={19}
-            className={isFavorite ? 'text-sos' : 'text-ink'}
+            strokeWidth={1.75}
+            className={isFavorite ? 'text-sos' : ''}
             fill={isFavorite ? 'currentColor' : 'none'}
             aria-hidden
           />
-        </button>
+        </ActionTile>
+        <ActionTile label="Поделиться" onClick={share}>
+          <Share2 size={19} strokeWidth={1.75} aria-hidden />
+        </ActionTile>
       </div>
 
-      <dl className="mt-5 flex flex-col gap-3 text-[14px]">
-        <InfoRow icon={<MapPin size={17} aria-hidden />} label="Адрес">
-          {place.address} · {formatDistance(distance)} от вас
+      <dl className="mt-5 divide-y divide-line/70 text-[14px]">
+        <InfoRow icon={<MapPin size={17} strokeWidth={1.75} aria-hidden />} label="Адрес">
+          {place.address}
+          <span className="nums block text-ink-3">{formatDistance(distance)} от вас</span>
         </InfoRow>
-        <InfoRow icon={<Clock size={17} aria-hidden />} label="Часы работы">
-          <span className={status.isOpen ? 'font-medium text-brand-dark' : 'text-grey'}>
-            {status.label}
-          </span>
-          {place.hours.kind === 'daily' && (
-            <span className="block text-grey">{formatHours(place.hours)}</span>
-          )}
+        <InfoRow icon={<Clock size={17} strokeWidth={1.75} aria-hidden />} label="Часы работы">
+          {formatHours(place.hours)}
+          {place.phone && <span className="nums block text-ink-3">{place.phone}</span>}
         </InfoRow>
-        <InfoRow icon={<BadgeCheck size={17} aria-hidden />} label="Проверка">
+        <InfoRow icon={<BadgeCheck size={17} strokeWidth={1.75} aria-hidden />} label="Проверка">
           Проверено PetsPlace {verifiedFormatter.format(new Date(place.verifiedAt))}
         </InfoRow>
       </dl>
 
-      <PetFitBlock place={place} fits={fit.fits} reason={fit.reason} />
-      {place.category === 'clinic' && <ClinicBlock place={place} />}
-      {place.partner && <PartnerOfferBlock place={place} />}
-      {place.park && <ParkBlock place={place} />}
+      <div className="mt-4 flex flex-col gap-3">
+        <PetFitBlock place={place} fits={fit.fits} reason={fit.reason} />
+        {place.partner && <PartnerTicket place={place} />}
+        {place.category === 'clinic' && <ClinicBlock place={place} />}
+        {place.park && <ParkBlock place={place} />}
+      </div>
 
       <button
         type="button"
@@ -167,12 +185,43 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
             description: 'Ответ придёт на почту из профиля',
           })
         }
-        className="mt-6 inline-flex items-center gap-2 text-[14px] font-medium text-grey hover:text-ink"
+        className="mt-6 inline-flex items-center gap-2 text-[13px] font-medium text-ink-3 transition-colors hover:text-ink"
       >
-        <Flag size={15} aria-hidden />
+        <Flag size={14} strokeWidth={1.75} aria-hidden />
         Сообщить об ошибке
       </button>
     </article>
+  )
+}
+
+interface ActionTileProps {
+  label: string
+  href?: string
+  pressed?: boolean
+  onClick?: () => void
+  children: ReactNode
+}
+
+function ActionTile({ label, href, pressed, onClick, children }: ActionTileProps) {
+  const className =
+    'press flex h-[68px] flex-col items-center justify-center gap-1 rounded-md bg-surface-2 text-ink hover:bg-line/60'
+  const content = (
+    <>
+      {children}
+      <span className="text-[12px] font-medium text-ink-2">{label}</span>
+    </>
+  )
+  if (href) {
+    return (
+      <a href={href} className={className}>
+        {content}
+      </a>
+    )
+  }
+  return (
+    <button type="button" onClick={onClick} aria-pressed={pressed} className={className}>
+      {content}
+    </button>
   )
 }
 
@@ -186,12 +235,12 @@ function InfoRow({
   children: ReactNode
 }) {
   return (
-    <div className="flex gap-3">
-      <dt className="mt-0.5 shrink-0 text-grey">
+    <div className="flex gap-3 py-3">
+      <dt className="mt-0.5 shrink-0 text-ink-3">
         {icon}
         <span className="sr-only">{label}</span>
       </dt>
-      <dd className="min-w-0 flex-1">{children}</dd>
+      <dd className="min-w-0 flex-1 leading-snug">{children}</dd>
     </div>
   )
 }
@@ -202,24 +251,31 @@ function PetFitBlock({ place, fits, reason }: { place: Place; fits: boolean; rea
   if (!place.petRules && !place.park) return null
   return (
     <section
-      className={`mt-5 rounded-2xl p-4 ${fits ? 'bg-brand-tint' : 'bg-sos-tint'}`}
+      className={`rounded-lg p-4 ${fits ? 'bg-brand-tint' : 'bg-sos-tint'}`}
       aria-label={`Подходит ли ${pet.nameDative}`}
     >
-      <p
-        className={`flex items-center gap-2 text-[15px] font-semibold ${
-          fits ? 'text-brand-dark' : 'text-[#b4262b]'
-        }`}
-      >
-        {fits ? <Check size={18} aria-hidden /> : <CircleAlert size={18} aria-hidden />}
-        {fits
-          ? `Подходит ${pet.nameDative}`
-          : `Не подходит ${pet.nameDative}: ${reason?.toLowerCase()}`}
+      <p className="flex items-center gap-2.5 text-[15px] font-semibold">
+        <span
+          className={`grid size-7 shrink-0 place-items-center rounded-full ${
+            fits ? 'bg-primary text-on-primary' : 'bg-sos text-white'
+          }`}
+        >
+          {fits ? (
+            <Check size={15} strokeWidth={2.4} aria-hidden />
+          ) : (
+            <CircleAlert size={15} strokeWidth={2.2} aria-hidden />
+          )}
+        </span>
+        <span className={fits ? 'text-brand-text' : 'text-sos-text'}>
+          {fits ? `Подходит ${pet.nameDative}` : `Не подходит ${pet.nameDative}`}
+        </span>
       </p>
+      {!fits && reason && <p className="mt-1.5 pl-[38px] text-[13px] text-sos-text">{reason}</p>}
       {place.petRules && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-1.5 pl-[38px]">
           <Badge>{PETS_LABEL[place.petRules.pets]}</Badge>
           <Badge>{ACCESS_LABEL[place.petRules.access]}</Badge>
-          {place.petRules.maxWeightKg && <Badge>До {place.petRules.maxWeightKg} кг</Badge>}
+          {place.petRules.maxWeightKg && <Badge>До {place.petRules.maxWeightKg}&nbsp;кг</Badge>}
           {place.petRules.waterBowl && <Badge>Миска воды</Badge>}
         </div>
       )}
@@ -231,28 +287,37 @@ function ClinicBlock({ place }: { place: Place }) {
   const pet = useActivePet()
   const doesVaccination = place.services?.includes('Вакцинация') ?? false
   return (
-    <section className="mt-5">
+    <section className="flex flex-col gap-3">
       {doesVaccination && (
-        <p className="mb-3 flex items-start gap-2.5 rounded-2xl bg-brand-tint p-4 text-[14px] text-brand-dark">
-          <Syringe size={18} className="mt-px shrink-0" aria-hidden />
+        <p className="flex items-start gap-3 rounded-lg bg-brand-tint p-4 text-[14px] leading-snug">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
+            <Syringe size={15} strokeWidth={1.9} aria-hidden />
+          </span>
           <span>
-            <b className="font-semibold">Здесь можно сделать прививку {pet.nameDative}.</b>{' '}
-            {pet.nextVaccine.title} — через {pet.nextVaccine.inDays}{' '}
-            {plural(pet.nextVaccine.inDays, DAYS)}, запись попадёт в календарь PetsPlace.
+            <b className="font-semibold text-brand-text">
+              Здесь можно сделать прививку {pet.nameDative}
+            </b>
+            <span className="mt-0.5 block text-ink-2">
+              {pet.nextVaccine.title} — через {pet.nextVaccine.inDays}&nbsp;
+              {plural(pet.nextVaccine.inDays, DAYS)}. Запись сразу попадёт в календарь PetsPlace.
+            </span>
           </span>
         </p>
       )}
-      <h3 className="text-[13px] font-semibold tracking-[0.06em] text-grey uppercase">Услуги</h3>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {place.services?.map((service) => (
-          <Badge key={service}>{service}</Badge>
-        ))}
+      <div>
+        <h3 className="text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">Услуги</h3>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {place.services?.map((service) => (
+            <Badge key={service}>{service}</Badge>
+          ))}
+        </div>
       </div>
     </section>
   )
 }
 
-function PartnerOfferBlock({ place }: { place: Place }) {
+/** Оффер партнёра в виде купона: перфорация отделяет предложение от промокода */
+function PartnerTicket({ place }: { place: Place }) {
   const pushToast = useMapStore((s) => s.pushToast)
   const [copied, setCopied] = useState(false)
   if (!place.partner) return null
@@ -273,38 +338,55 @@ function PartnerOfferBlock({ place }: { place: Place }) {
   }
 
   return (
-    <section className="mt-5 rounded-2xl border border-partner/30 bg-partner-tint p-4">
-      <p className="text-[12px] font-semibold tracking-[0.06em] text-partner-text uppercase">
-        Для пользователей PetsPlace
-      </p>
-      <p className="mt-1 font-display text-[18px] leading-snug font-semibold">{title}</p>
-      <div className="mt-3 flex gap-2">
+    <section className="relative overflow-hidden rounded-lg bg-partner-tint">
+      <div className="p-4 pb-3.5">
+        <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] text-partner-text uppercase">
+          <Star size={11} fill="currentColor" strokeWidth={0} aria-hidden />
+          Только в PetsPlace
+        </p>
+        <p className="mt-1.5 text-[18px] leading-snug font-semibold text-balance">{title}</p>
+      </div>
+      {/* Перфорация с вырезами по краям */}
+      <div className="relative h-0 border-t border-dashed border-partner/35" aria-hidden>
+        <span className="absolute -top-2 -left-2 size-4 rounded-full bg-surface" />
+        <span className="absolute -top-2 -right-2 size-4 rounded-full bg-surface" />
+      </div>
+      <div className="flex gap-2 p-4 pt-3.5">
         <button
           type="button"
           onClick={copyCode}
-          className="inline-flex h-11 flex-1 items-center justify-between gap-2 rounded-xl border border-dashed border-partner/60 bg-surface px-3 font-mono text-[15px] font-semibold tracking-wider"
+          className="press inline-flex h-11 flex-1 items-center justify-between gap-2 rounded-md bg-surface px-3.5 font-mono text-[15px] font-semibold tracking-[0.12em] ring-1 ring-partner/25"
           aria-label={`Скопировать промокод ${promoCode}`}
         >
           {promoCode}
           {copied ? (
-            <Check size={17} className="text-brand-dark" aria-hidden />
+            <Check size={17} strokeWidth={2} className="text-brand-text" aria-hidden />
           ) : (
-            <Copy size={17} className="text-grey" aria-hidden />
+            <Copy size={16} strokeWidth={1.75} className="text-ink-3" aria-hidden />
           )}
         </button>
         <a
           href={bookingUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-11 items-center gap-2 rounded-xl bg-ink px-4 text-[14px] font-semibold text-white hover:bg-ink-soft"
+          className="press inline-flex h-11 items-center gap-2 rounded-md bg-ink px-4 text-[14px] font-semibold text-surface"
         >
-          <CalendarCheck size={17} aria-hidden />
+          <CalendarCheck size={17} strokeWidth={1.75} aria-hidden />
           {place.category === 'clinic' ? 'Записаться' : 'Подробнее'}
         </a>
       </div>
     </section>
   )
 }
+
+/** Сколько собак показывать кружками до «+N» */
+const AVATARS_SHOWN = 4
+const AVATAR_TONES = [
+  'oklch(90% 0.05 80)',
+  'oklch(90% 0.04 140)',
+  'oklch(90% 0.04 250)',
+  'oklch(90% 0.04 30)',
+]
 
 function ParkBlock({ place }: { place: Place }) {
   const pet = useActivePet()
@@ -313,20 +395,38 @@ function ParkBlock({ place }: { place: Place }) {
   const pushToast = useMapStore((s) => s.pushToast)
   if (!place.park) return null
   const dogsNow = place.park.dogsNow + (checkedIn ? 1 : 0)
+  const shown = Math.min(dogsNow, AVATARS_SHOWN)
 
   return (
-    <section className="mt-5 rounded-2xl bg-amber-tint p-4">
-      <p className="flex items-center gap-2 text-[15px] font-semibold text-amber-text">
-        <Users size={18} aria-hidden />
-        Сейчас на площадке {dogsNow} {plural(dogsNow, DOGS)}
-      </p>
-      <p className="mt-1 text-[13px] text-amber-text/80">По отметкам владельцев за последний час</p>
+    <section className="rounded-lg bg-amber-tint p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex -space-x-2" aria-hidden>
+          {Array.from({ length: shown }, (_, index) => (
+            <span
+              key={index}
+              className="grid size-8 place-items-center rounded-full text-[oklch(35%_0.03_80)] ring-2 ring-amber-tint"
+              style={{ background: AVATAR_TONES[index % AVATAR_TONES.length] }}
+            >
+              <DogIcon size={17} strokeWidth={1.75} />
+            </span>
+          ))}
+          {dogsNow > shown && (
+            <span className="nums grid size-8 place-items-center rounded-full bg-surface text-[12px] font-semibold text-amber-text ring-2 ring-amber-tint">
+              +{dogsNow - shown}
+            </span>
+          )}
+        </span>
+        <span className="leading-tight">
+          <span className="nums block text-[15px] font-semibold text-amber-text">
+            Сейчас {dogsNow} {plural(dogsNow, DOGS)}
+          </span>
+          <span className="block text-[12px] text-amber-text/75">по отметкам за последний час</span>
+        </span>
+      </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        <Badge tone="neutral">{place.park.fenced ? 'Огорожена' : 'Без ограждения'}</Badge>
-        <Badge tone="neutral">
-          {place.park.offLeash ? 'Можно без поводка' : 'Только на поводке'}
-        </Badge>
-        {place.park.agility && <Badge tone="neutral">Снаряды аджилити</Badge>}
+        <Badge>{place.park.fenced ? 'Огорожена' : 'Без ограждения'}</Badge>
+        <Badge>{place.park.offLeash ? 'Можно без поводка' : 'Только на поводке'}</Badge>
+        {place.park.agility && <Badge>Снаряды аджилити</Badge>}
       </div>
       {pet.kind === 'dog' && (
         <button
@@ -342,10 +442,8 @@ function ParkBlock({ place }: { place: Place }) {
             }
           }}
           aria-pressed={checkedIn}
-          className={`mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold ${
-            checkedIn
-              ? 'bg-surface text-ink ring-1 ring-line'
-              : 'bg-ink text-white hover:bg-ink-soft'
+          className={`press mt-3.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md text-[15px] font-semibold ${
+            checkedIn ? 'bg-surface text-ink ring-1 ring-line' : 'bg-ink text-surface'
           }`}
         >
           {checkedIn ? `${pet.name} уже здесь · Отменить` : `Я здесь с ${pet.nameInstrumental}`}

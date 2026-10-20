@@ -1,7 +1,8 @@
-import { type FormEvent } from 'react'
+import { ImagePlus } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { Dialog } from '@/components/ui/dialog'
 import { useMapStore } from '@/store/map-store'
-import { ConsentField, DemoNote, Field, inputClass } from './form-fields'
+import { ConsentField, DemoNote, Field, inputClass, optionClass } from './form-fields'
 
 const PLACE_TYPES = [
   'Кафе или ресторан',
@@ -62,19 +63,16 @@ export function AddPlaceDialog() {
           </Field>
         </div>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 text-[14px] font-semibold">С кем пускают</legend>
+          <legend className="mb-1.5 text-[13px] font-semibold text-ink-2">С кем пускают</legend>
           <div className="flex flex-wrap gap-2">
             {['Собаки и кошки', 'Только собаки', 'Только кошки'].map((option, index) => (
-              <label
-                key={option}
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-[14px] has-checked:border-brand has-checked:bg-brand-tint"
-              >
+              <label key={option} className={optionClass}>
                 <input
                   type="radio"
                   name="pets"
                   value={option}
                   defaultChecked={index === 0}
-                  className="accent-[#5e9a12]"
+                  className="sr-only"
                 />
                 {option}
               </label>
@@ -82,14 +80,11 @@ export function AddPlaceDialog() {
           </div>
         </fieldset>
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1.5 text-[14px] font-semibold">Условия</legend>
+          <legend className="mb-1.5 text-[13px] font-semibold text-ink-2">Условия</legend>
           <div className="flex flex-wrap gap-2">
             {['Можно внутрь', 'Есть терраса', 'Миска воды'].map((option) => (
-              <label
-                key={option}
-                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-line px-4 text-[14px] has-checked:border-brand has-checked:bg-brand-tint"
-              >
-                <input type="checkbox" name="rules" value={option} className="accent-[#5e9a12]" />
+              <label key={option} className={optionClass}>
+                <input type="checkbox" name="rules" value={option} className="sr-only" />
                 {option}
               </label>
             ))}
@@ -105,23 +100,38 @@ export function AddPlaceDialog() {
             ))}
           </select>
         </Field>
-        <Field label="Фото таблички или входа" hint="Необязательно, но ускоряет проверку">
-          <input
-            name="photo"
-            type="file"
-            accept="image/*"
-            className="text-[14px] file:mr-3 file:h-10 file:rounded-full file:border-0 file:bg-paper file:px-4 file:font-semibold"
-          />
-        </Field>
+        <PhotoField />
         <ConsentField />
         <DemoNote />
         <button
           type="submit"
-          className="h-12 rounded-2xl bg-brand text-[16px] font-semibold text-white hover:bg-brand-strong"
+          className="press h-12 rounded-full bg-primary text-[16px] font-semibold text-on-primary hover:bg-primary-hover"
         >
           Отправить на проверку
         </button>
       </form>
     </Dialog>
+  )
+}
+
+/** Своя кнопка выбора фото: у системной подписи на языке браузера, а не интерфейса */
+function PhotoField() {
+  const [fileName, setFileName] = useState<string | null>(null)
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-semibold text-ink-2">Фото таблички или входа</span>
+      <label className="press flex h-12 cursor-pointer items-center gap-3 rounded-md border border-dashed border-line px-4 text-[14px] text-ink-2 hover:bg-surface-2 has-focus-visible:ring-2 has-focus-visible:ring-brand">
+        <ImagePlus size={18} strokeWidth={1.75} aria-hidden />
+        <span className="truncate">{fileName ?? 'Выбрать фото'}</span>
+        <input
+          name="photo"
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={(event) => setFileName(event.target.files?.[0]?.name ?? null)}
+        />
+      </label>
+      <span className="text-[12px] text-ink-3">Необязательно, но ускоряет проверку</span>
+    </div>
   )
 }

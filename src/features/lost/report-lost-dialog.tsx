@@ -57,7 +57,7 @@ export function ReportLostDialog() {
         <DemoNote />
         <button
           type="submit"
-          className="h-12 rounded-2xl bg-sos text-[16px] font-semibold text-white hover:brightness-95"
+          className="press h-12 rounded-full bg-sos text-[16px] font-semibold text-white hover:brightness-95"
         >
           Оповестить район
         </button>

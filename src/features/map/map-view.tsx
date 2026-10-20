@@ -1,5 +1,11 @@
-import { LngLatBounds, Map as MapLibreMap, Marker, type PositionAnchor } from 'maplibre-gl'
-import { Ambulance, LocateFixed, Minus, Plus, Siren } from 'lucide-react'
+import {
+  LngLatBounds,
+  Map as MapLibreMap,
+  Marker,
+  type PaddingOptions,
+  type PositionAnchor,
+} from 'maplibre-gl'
+import { Ambulance, LocateFixed, Minus, Moon, Plus, Siren, Sun } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { DEMO_USER_LOCATION, LOST_PETS, PLACES } from '@/data/places'
@@ -7,12 +13,16 @@ import { distanceMeters, formatDistance } from '@/lib/geo'
 import { plural } from '@/lib/plural'
 import { nearestAlwaysOpenClinic, type PlaceResult } from '@/lib/filters'
 import { useMapStore } from '@/store/map-store'
-import { applyBrandTheme, BASEMAP_STYLE_URL } from './brand-style'
 import { configureMaplibreWorker } from './maplibre-worker'
+import { createMapStyle } from './petsplace-style'
 import { LostPin, PlacePin, UserDot } from './pins'
 
 /** Если стиль подложки не пришёл за это время, показываем сообщение, а не пустой экран */
 const BASEMAP_TIMEOUT_MS = 12_000
+/** Ниже этого зума пины превращаются в точки */
+const FAR_ZOOM = 13.6
+/** Ширина плавающей панели на десктопе вместе с отступами: карта центрируется правее неё */
+export const DESKTOP_PANEL_INSET = 16 + 400 + 16
 
 interface MarkerSlot {
   id: string
@@ -37,7 +47,7 @@ interface MapViewProps {
   bottomInset: number
   /** Сколько пикселей сверху занято поиском и чипсами на телефоне */
   topInset: number
-  /** Шторка развёрнута на весь экран: кнопки действий прячем */
+  /** Шторка развёрнута: кнопки действий прячем */
   hideFabs: boolean
 }
 
@@ -54,19 +64,26 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const selectedLostId = useMapStore((s) => s.selectedLostId)
   const showLost = useMapStore((s) => s.showLost)
   const mode = useMapStore((s) => s.mode)
+  const theme = useMapStore((s) => s.theme)
   const recenterTick = useMapStore((s) => s.recenterTick)
   const select = useMapStore((s) => s.select)
   const hover = useMapStore((s) => s.hover)
   const selectLost = useMapStore((s) => s.selectLost)
   const toggleLost = useMapStore((s) => s.toggleLost)
+  const toggleTheme = useMapStore((s) => s.toggleTheme)
   const openDialog = useMapStore((s) => s.openDialog)
   const pushToast = useMapStore((s) => s.pushToast)
+
+  // Видимая часть карты: правее панели на десктопе, между шапкой и шторкой на телефоне
+  const viewPadding: PaddingOptions = isDesktop
+    ? { left: DESKTOP_PANEL_INSET, right: 0, top: 0, bottom: 0 }
+    : { left: 0, right: 0, top: topInset, bottom: bottomInset }
 
   // 1. Создаём карту один раз
   useEffect(() => {
     let disposed = false
     let instance: MapLibreMap | null = null
-    // Ошибка подложки — только если не пришёл сам стиль. Отдельные тайлы и иконки могут падать без последствий
+    // Ошибка подложки — только если не пришёл сам стиль. Отдельные тайлы могут падать без последствий
     let styleArrived = false
     const timeout = window.setTimeout(() => {
       if (!styleArrived) setBasemap((state) => (state === 'loading' ? 'error' : state))
@@ -78,23 +95,29 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
         if (disposed || !container) return
         const current = new MapLibreMap({
           container,
-          style: BASEMAP_STYLE_URL,
+          style: createMapStyle(useMapStore.getState().theme),
           center: [DEMO_USER_LOCATION.lon, DEMO_USER_LOCATION.lat],
-          zoom: 14.3,
-          minZoom: 9,
+          zoom: 15.1,
+          minZoom: 10,
           maxZoom: 18.5,
           dragRotate: false,
           pitchWithRotate: false,
           attributionControl: { compact: true },
         })
         instance = current
+        // В режиме разработки карта доступна из консоли и автотестов скриншотов
+        if (import.meta.env.DEV) Object.assign(window, { __petsplaceMap: current })
         current.touchZoomRotate.disableRotation()
+        const syncZoomClass = () =>
+          container.classList.toggle('zoom-far', current.getZoom() < FAR_ZOOM)
+        syncZoomClass()
+        current.on('zoom', syncZoomClass)
         current.on('style.load', () => {
           styleArrived = true
-          applyBrandTheme(current)
           setBasemap('ready')
         })
-        current.on('error', () => {
+        current.on('error', (event) => {
+          if (import.meta.env.DEV) console.warn('[map]', event.error)
           if (!styleArrived) setBasemap('error')
         })
         current.on('click', (event) => {
@@ -115,7 +138,24 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     }
   }, [])
 
-  // 2. Привязываем DOM-контейнеры маркеров к карте. Содержимое рисует React через порталы
+  // 2. Тема: перерисовываем подложку, маркеры остаются на месте
+  useEffect(() => {
+    if (!map) return
+    map.setStyle(createMapStyle(theme))
+  }, [map, theme])
+
+  // 3. Центр карты — в видимой части: правее панели на десктопе, между шапкой и шторкой на телефоне.
+  // Когда шторка меняет высоту, карта плавно досдвигается, а не прячет точку под списком
+  const { left: padLeft, top: padTop, bottom: padBottom } = viewPadding
+  useEffect(() => {
+    if (!map) return
+    map.easeTo({
+      padding: { left: padLeft, right: 0, top: padTop, bottom: padBottom },
+      duration: 350,
+    })
+  }, [map, padLeft, padTop, padBottom])
+
+  // 4. Привязываем DOM-контейнеры маркеров к карте. Содержимое рисует React через порталы
   useEffect(() => {
     if (!map) return
     const attach = (
@@ -132,7 +172,8 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     const placeMarkers = new Map<string, Marker>()
     slots.places.forEach((slot, index) => {
       const place = PLACES[index]
-      if (place) placeMarkers.set(slot.id, attach(slot, place.lon, place.lat, 'bottom', -8))
+      // Острие капли на 1,25 px выше низа элемента: обводка
+      if (place) placeMarkers.set(slot.id, attach(slot, place.lon, place.lat, 'bottom', 1))
     })
     const others = [
       ...slots.lost.flatMap((slot, index) => {
@@ -148,7 +189,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     }
   }, [map, slots])
 
-  // 3. Выбранный и наведённый маркер — поверх соседей
+  // 5. Выбранный и наведённый маркер — поверх соседей
   useEffect(() => {
     for (const [id, marker] of placeMarkersRef.current) {
       if (id === selectedId) marker.addClassName('marker-top')
@@ -158,35 +199,31 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     }
   }, [map, selectedId, hoveredId])
 
-  // 4. Камера: к выбранному месту, с поправкой на шторку на телефоне
+  // 6. Камера: к выбранному месту, в центр видимой части карты
   useEffect(() => {
     if (!map) return
     const target =
       PLACES.find((p) => p.id === selectedId) ?? LOST_PETS.find((p) => p.id === selectedLostId)
     if (!target) return
-    // На телефоне ставим точку в центр видимой части карты: между шапкой и шторкой
-    const viewport = window.innerHeight
-    const offsetY = isDesktop
-      ? 0
-      : topInset + (viewport - topInset - bottomInset) / 2 - viewport / 2
     map.easeTo({
       center: [target.lon, target.lat],
-      zoom: Math.max(map.getZoom(), 15.2),
-      offset: [0, Math.round(offsetY)],
-      duration: 600,
+      zoom: Math.max(map.getZoom(), 15.4),
+      padding: { left: padLeft, right: 0, top: padTop, bottom: padBottom },
+      duration: 650,
     })
-  }, [map, selectedId, selectedLostId, isDesktop, topInset, bottomInset])
+  }, [map, selectedId, selectedLostId, padLeft, padTop, padBottom])
 
   useEffect(() => {
     if (!map || recenterTick === 0) return
     map.easeTo({
       center: [DEMO_USER_LOCATION.lon, DEMO_USER_LOCATION.lat],
-      zoom: 15,
-      duration: 600,
+      zoom: 15.2,
+      padding: { left: padLeft, right: 0, top: padTop, bottom: padBottom },
+      duration: 650,
     })
-  }, [map, recenterTick])
+  }, [map, recenterTick, padLeft, padTop, padBottom])
 
-  // 5. Режим «к прививке»: показываем ближайшие клиники и пользователя целиком
+  // 7. Режим «к прививке»: показываем ближайшие клиники и пользователя целиком
   const topResultIds = results
     .slice(0, 4)
     .map((r) => r.place.id)
@@ -201,10 +238,10 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     }
     map.fitBounds(bounds, {
       padding: isDesktop
-        ? { top: 110, bottom: 90, left: 70, right: 110 }
+        ? { top: 120, bottom: 110, left: 90, right: 130 }
         : { top: topInset + 70, bottom: bottomInset + 40, left: 40, right: 60 },
-      maxZoom: 15.5,
-      duration: 700,
+      maxZoom: 15.6,
+      duration: 750,
     })
   }, [map, mode, topResultIds, topInset, bottomInset, isDesktop])
 
@@ -222,8 +259,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   }
 
   const lostLabel = `Ищут ${LOST_PETS.length} ${plural(LOST_PETS.length, ['питомца', 'питомцев', 'питомцев'])} рядом`
-  const fabBottom = isDesktop ? 24 : bottomInset + 12
-  const controlsTop = isDesktop ? 20 : topInset + 8
+  const controlsTop = isDesktop ? 16 : topInset + 4
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-paper">
@@ -232,7 +268,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
 
       {basemap === 'loading' && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <span className="rounded-full bg-surface px-4 py-2 text-[14px] text-grey shadow-float">
+          <span className="glass rounded-full px-4 py-2 text-[14px] text-ink-2 shadow-2">
             Загружаем карту…
           </span>
         </div>
@@ -240,11 +276,15 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       {basemap === 'error' && (
         <div
           role="alert"
-          className="absolute left-1/2 z-10 w-[min(420px,calc(100%-24px))] -translate-x-1/2 rounded-2xl bg-surface p-4 text-[14px] shadow-float"
-          style={{ top: controlsTop + 56 }}
+          className="absolute z-10 w-[min(400px,calc(100%-24px))] rounded-lg bg-surface p-4 text-[14px] shadow-3"
+          style={
+            isDesktop
+              ? { top: 16, left: DESKTOP_PANEL_INSET + 16 }
+              : { top: controlsTop + 60, left: 12 }
+          }
         >
           <p className="font-semibold">Подложка карты не загрузилась</p>
-          <p className="mt-1 text-grey">
+          <p className="mt-1 text-ink-2">
             Места и фильтры работают. Проверьте интернет или откройте демо по ссылке Vercel.
           </p>
         </div>
@@ -283,65 +323,78 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
         })}
       {createPortal(<UserDot />, slots.user.element)}
 
-      {/* SOS-слой */}
-      <div className="absolute right-3 z-10" style={{ top: controlsTop }}>
+      {/* Правый верхний угол: пропавшие питомцы и управление картой */}
+      <div
+        className="absolute right-3 z-10 flex flex-col items-end gap-2 lg:right-4"
+        style={{ top: controlsTop }}
+      >
         <button
           type="button"
           onClick={toggleLost}
           aria-pressed={showLost}
           aria-label={`${lostLabel}. ${showLost ? 'Скрыть' : 'Показать'} на карте`}
-          className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold shadow-float transition-colors ${
-            showLost ? 'bg-sos text-white' : 'bg-surface text-ink hover:bg-paper'
+          className={`press inline-flex h-10 items-center gap-2 rounded-full pr-4 pl-3 text-[14px] font-semibold shadow-2 ${
+            showLost ? 'bg-sos text-white' : 'glass text-ink hairline'
           }`}
         >
-          <Siren size={17} aria-hidden />
-          {/* На телефоне места мало: только счётчик */}
-          <span aria-hidden>{isDesktop ? lostLabel : LOST_PETS.length}</span>
+          <Siren size={17} strokeWidth={1.75} aria-hidden />
+          <span aria-hidden className="nums">
+            {isDesktop ? lostLabel : LOST_PETS.length}
+          </span>
         </button>
+        <div className="glass hairline flex flex-col overflow-hidden rounded-md shadow-2">
+          {isDesktop && (
+            <>
+              <MapButton label="Приблизить" onClick={() => map?.zoomIn()}>
+                <Plus size={18} strokeWidth={1.75} aria-hidden />
+              </MapButton>
+              <MapButton label="Отдалить" onClick={() => map?.zoomOut()}>
+                <Minus size={18} strokeWidth={1.75} aria-hidden />
+              </MapButton>
+            </>
+          )}
+          <MapButton label="Показать, где я" onClick={() => useMapStore.getState().recenter()}>
+            <LocateFixed size={18} strokeWidth={1.75} aria-hidden />
+          </MapButton>
+          <MapButton
+            label={theme === 'dark' ? 'Дневная карта' : 'Ночная карта'}
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? (
+              <Sun size={18} strokeWidth={1.75} aria-hidden />
+            ) : (
+              <Moon size={18} strokeWidth={1.75} aria-hidden />
+            )}
+          </MapButton>
+        </div>
       </div>
 
-      {/* Масштаб и «где я». На телефоне масштаб жестом, поэтому только «где я» */}
-      <div
-        className="absolute right-3 z-10 flex flex-col overflow-hidden rounded-2xl bg-surface shadow-float"
-        style={{ top: controlsTop + 56 }}
-      >
-        {isDesktop && (
-          <>
-            <MapButton label="Приблизить" onClick={() => map?.zoomIn()}>
-              <Plus size={18} aria-hidden />
-            </MapButton>
-            <MapButton label="Отдалить" onClick={() => map?.zoomOut()}>
-              <Minus size={18} aria-hidden />
-            </MapButton>
-          </>
-        )}
-        <MapButton label="Показать, где я" onClick={() => useMapStore.getState().recenter()}>
-          <LocateFixed size={18} aria-hidden />
-        </MapButton>
-      </div>
-
-      {/* Быстрые действия */}
+      {/* Быстрые действия. На телефоне «Добавить место» живёт в шторке */}
       {!hideFabs && (
         <div
-          className="absolute right-3 z-10 flex flex-col items-end gap-2 transition-[bottom] duration-300"
-          style={{ bottom: fabBottom }}
+          className={`absolute z-10 flex items-end gap-2 transition-[bottom] duration-300 ease-out ${
+            isDesktop ? 'right-4 flex-col' : 'right-3 left-3 justify-between'
+          }`}
+          style={{ bottom: isDesktop ? 28 : bottomInset + 12 }}
         >
           <button
             type="button"
             onClick={focusNearestEmergency}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-surface px-4 text-[14px] font-semibold text-[#b4262b] shadow-float hover:bg-sos-tint"
+            className="press glass hairline inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-sos-text shadow-2"
           >
-            <Ambulance size={18} aria-hidden />
+            <Ambulance size={18} strokeWidth={1.75} aria-hidden />
             Срочно 24/7
           </button>
-          <button
-            type="button"
-            onClick={() => openDialog('add-place')}
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-brand px-5 text-[15px] font-semibold text-white shadow-float hover:bg-brand-strong"
-          >
-            <Plus size={19} aria-hidden />
-            Добавить место
-          </button>
+          {isDesktop && (
+            <button
+              type="button"
+              onClick={() => openDialog('add-place')}
+              className="press inline-flex h-12 items-center gap-2 rounded-full bg-primary px-5 text-[15px] font-semibold text-on-primary shadow-3 hover:bg-primary-hover"
+            >
+              <Plus size={19} strokeWidth={2} aria-hidden />
+              Добавить место
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -360,7 +413,8 @@ function MapButton({ label, onClick, children }: MapButtonProps) {
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="grid size-10 place-items-center border-b border-line text-ink-soft last:border-b-0 hover:bg-paper"
+      title={label}
+      className="grid size-10 place-items-center border-b border-line text-ink-2 transition-colors last:border-b-0 hover:bg-surface-2 hover:text-ink"
     >
       {children}
     </button>

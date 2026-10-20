@@ -1,7 +1,13 @@
-import { Cat, Dog, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
 import type { CSSProperties } from 'react'
+import { PawIcon } from '@/components/icons/pp-icons'
+import { DEMO_USER_LOCATION } from '@/data/places'
 import type { LostPet, Place } from '@/data/types'
 import { CATEGORY_META } from '@/features/places/place-meta'
+import { distanceMeters, walkingMinutes } from '@/lib/geo'
+
+/** Капля с хвостом: круг r=17 и острие, которое указывает точно в координату */
+const PIN_PATH = 'M20 45.5 14.75 35.17A17 17 0 1 1 25.25 35.17Z'
 
 interface PlacePinProps {
   place: Place
@@ -15,11 +21,13 @@ interface PlacePinProps {
 export function PlacePin({ place, selected, hovered, dimmed, onSelect, onHover }: PlacePinProps) {
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
+  const minutes = walkingMinutes(distanceMeters(DEMO_USER_LOCATION, place))
   return (
-    <div className="relative flex flex-col items-center">
+    <div className="relative">
       {(selected || hovered) && (
-        <span className="pointer-events-none absolute bottom-[calc(100%+14px)] max-w-[220px] truncate rounded-full bg-ink px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap text-white shadow-float">
-          {place.name}
+        <span className="pin-label">
+          <span className="truncate text-[13px] font-semibold text-ink">{place.name}</span>
+          <span className="nums shrink-0 text-[12px] text-ink-3">{minutes} мин</span>
         </span>
       )}
       <button
@@ -37,12 +45,16 @@ export function PlacePin({ place, selected, hovered, dimmed, onSelect, onHover }
         onFocus={() => onHover(true)}
         onBlur={() => onHover(false)}
       >
-        <Icon size={17} color="#fff" strokeWidth={2.4} aria-hidden />
+        <svg className="pin-shape" viewBox="0 0 40 48" aria-hidden>
+          <path d={PIN_PATH} />
+        </svg>
+        <Icon className="pin-glyph" size={18} strokeWidth={2} />
         {place.partner && (
-          <span className="pin-star">
-            <Star size={9} color="#fff" fill="#fff" aria-hidden />
+          <span className="pin-badge">
+            <Star size={9} fill="currentColor" strokeWidth={0} aria-hidden />
           </span>
         )}
+        <span className="pin-dot" aria-hidden />
       </button>
     </div>
   )
@@ -54,23 +66,27 @@ interface LostPinProps {
   onSelect: () => void
 }
 
+/** Пропавший питомец: красная метка с двумя волнами — заметна, но не кричит */
 export function LostPin({ pet, selected, onSelect }: LostPinProps) {
-  const Icon = pet.kind === 'dog' ? Dog : Cat
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-label={`Ищут питомца: ${pet.name}, ${pet.hoursAgo} ч назад`}
       aria-pressed={selected}
-      className="relative grid size-10 cursor-pointer place-items-center"
+      className="relative grid size-11 place-items-center"
     >
-      <span className="absolute inset-0 animate-pulse-ring rounded-full bg-sos/50" aria-hidden />
+      <span className="absolute inset-1 animate-pulse-ring rounded-full bg-sos/45" aria-hidden />
       <span
-        className={`relative grid size-9 place-items-center rounded-full border-[2.5px] border-white bg-sos shadow-float transition-transform ${
+        className="absolute inset-1 animate-pulse-ring rounded-full bg-sos/30 [animation-delay:1.2s]"
+        aria-hidden
+      />
+      <span
+        className={`relative grid size-9 place-items-center rounded-full bg-sos text-white shadow-2 ring-[2.5px] ring-[var(--pin-ring)] transition-transform duration-200 ${
           selected ? 'scale-125' : ''
         }`}
       >
-        <Icon size={17} color="#fff" strokeWidth={2.4} aria-hidden />
+        <PawIcon size={18} strokeWidth={2} />
       </span>
     </button>
   )
@@ -78,9 +94,9 @@ export function LostPin({ pet, selected, onSelect }: LostPinProps) {
 
 export function UserDot() {
   return (
-    <span className="relative grid size-6 place-items-center" aria-label="Вы здесь" role="img">
-      <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand/60" aria-hidden />
-      <span className="relative size-4 rounded-full border-[3px] border-white bg-ink shadow-float" />
+    <span className="relative grid size-7 place-items-center" aria-label="Вы здесь" role="img">
+      <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand/45" aria-hidden />
+      <span className="relative size-[18px] rounded-full bg-brand shadow-2 ring-[3px] ring-[var(--pin-ring)]" />
     </span>
   )
 }

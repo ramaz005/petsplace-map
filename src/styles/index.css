@@ -1,72 +1,178 @@
 @import 'tailwindcss';
 @import 'maplibre-gl/dist/maplibre-gl.css';
 
-/* Токены дизайна PetsPlace: зелёный продукта + тёплая бумага подложки */
+/*
+ * Дизайн-система PetsPlace Map.
+ * Тезис: «тихий город, живая зелень». Город на карте приглушён до тёплой бумаги,
+ * цвет есть только у того, что важно владельцу питомца: зелень для прогулок и места PetsPlace.
+ * Цвета в OKLCH: одинаковая светлота даёт одинаковую воспринимаемую яркость у категорий.
+ */
 @theme {
-  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Onest Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-sans: 'Onest Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-brand: #78b41e;
-  --color-brand-strong: #5e9a12;
-  --color-brand-dark: #3f6e0b;
-  --color-brand-tint: #f0f6e4;
-  --color-ink: #14171a;
-  --color-ink-soft: #3d4248;
-  --color-grey: #6b7178;
-  --color-grey-light: #9aa0a6;
-  --color-line: #e3e6ea;
-  --color-surface: #ffffff;
-  --color-paper: #f6f4ee;
-  --color-partner: #ff4a17;
-  --color-partner-text: #c23a0e;
-  --color-partner-tint: #fff1eb;
-  --color-sos: #e5484d;
-  --color-sos-tint: #fdecec;
-  --color-amber-tint: #fff6df;
-  --color-amber-text: #8a5a00;
+  /* Нейтральные: тёплая бумага, а не стерильный серый */
+  --color-paper: oklch(97.6% 0.006 95);
+  --color-surface: oklch(100% 0 0);
+  --color-surface-2: oklch(96.8% 0.006 95);
+  --color-line: oklch(91.5% 0.008 95);
+  --color-ink: oklch(22% 0.012 130);
+  --color-ink-2: oklch(46% 0.012 120);
+  --color-ink-3: oklch(55.5% 0.01 110);
 
-  --color-cat-clinic: #2b7fd9;
-  --color-cat-petfriendly: #5e9a12;
-  --color-cat-park: #b7820a;
-  --color-cat-shop: #7c4ddb;
+  /* Бренд: яркий зелёный PetsPlace — только акцент; глубокий «мох» — для главных кнопок */
+  --color-brand: oklch(70.5% 0.175 128);
+  --color-brand-deep: oklch(36% 0.08 135);
+  --color-brand-tint: oklch(95.5% 0.035 125);
+  --color-brand-text: oklch(47% 0.11 135);
+  --color-primary: var(--color-brand-deep);
+  --color-primary-hover: oklch(31% 0.075 135);
+  --color-on-primary: oklch(100% 0 0);
 
-  --shadow-float: 0 1px 2px rgb(20 23 26 / 0.06), 0 8px 24px -8px rgb(20 23 26 / 0.18);
-  --shadow-sheet: 0 -8px 32px -12px rgb(20 23 26 / 0.25);
+  /* Семантика */
+  --color-partner: oklch(66% 0.19 42);
+  --color-partner-text: oklch(52% 0.16 40);
+  --color-partner-tint: oklch(96.2% 0.025 55);
+  --color-sos: oklch(58% 0.2 18);
+  --color-sos-text: oklch(50% 0.18 20);
+  --color-sos-tint: oklch(96.2% 0.022 18);
+  --color-amber-tint: oklch(96.5% 0.035 85);
+  --color-amber-text: oklch(47% 0.09 70);
 
-  --animate-pulse-ring: pulse-ring 2s ease-out infinite;
-  --animate-sheet-in: sheet-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-toast-in: toast-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Категории: одна светлота, разный тон. Белый глиф поверх — контраст от 3:1 */
+  --color-cat-clinic: oklch(56% 0.13 252);
+  --color-cat-petfriendly: oklch(56% 0.13 142);
+  --color-cat-park: oklch(63% 0.12 78);
+  --color-cat-shop: oklch(54% 0.14 300);
+
+  /* Радиусы: 10 / 16 / 24 / 28 / круг */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+
+  /* Многослойные мягкие тени с тёплым оттенком */
+  --shadow-1: 0 1px 2px oklch(25% 0.02 90 / 0.06), 0 1px 1px oklch(25% 0.02 90 / 0.04);
+  --shadow-2: 0 2px 4px oklch(25% 0.02 90 / 0.05), 0 10px 24px -8px oklch(25% 0.02 90 / 0.16);
+  --shadow-3: 0 4px 8px oklch(25% 0.02 90 / 0.04), 0 28px 56px -16px oklch(25% 0.02 90 / 0.24);
+  --shadow-sheet: 0 -1px 0 oklch(25% 0.02 90 / 0.05), 0 -16px 40px -16px oklch(25% 0.02 90 / 0.22);
+
+  --animate-pulse-ring: pulse-ring 2.4s var(--ease-out) infinite;
+  --animate-rise: rise 0.32s var(--ease-out) both;
+  --animate-toast-in: toast-in 0.3s var(--spring-soft) both;
+  --animate-pop: pop 0.2s var(--ease-out) both;
 
   @keyframes pulse-ring {
     0% {
-      transform: scale(0.6);
-      opacity: 0.7;
+      transform: scale(0.7);
+      opacity: 0.55;
     }
     100% {
-      transform: scale(2.2);
+      transform: scale(2.4);
       opacity: 0;
     }
   }
-  @keyframes sheet-in {
+  @keyframes rise {
     from {
-      transform: translateY(12px);
+      transform: translateY(10px);
       opacity: 0;
-    }
-    to {
-      transform: translateY(0);
-      opacity: 1;
     }
   }
   @keyframes toast-in {
     from {
-      transform: translateY(16px);
+      transform: translateY(-12px) scale(0.97);
       opacity: 0;
     }
-    to {
-      transform: translateY(0);
-      opacity: 1;
+  }
+  @keyframes pop {
+    from {
+      transform: translateY(-4px) scale(0.97);
+      opacity: 0;
     }
   }
+}
+
+/* Токены движения: продуктовый режим, 120–300 мс */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-in: cubic-bezier(0.32, 0, 0.67, 0);
+  --spring-soft: linear(
+    0,
+    0.0799,
+    0.2388,
+    0.4068,
+    0.5552,
+    0.6753,
+    0.7676,
+    0.8361,
+    0.8859,
+    0.9213,
+    0.9461,
+    0.9634,
+    0.9753,
+    0.9834,
+    0.9889,
+    0.9926,
+    1
+  );
+  --spring-bounce: linear(
+    0,
+    0.0453,
+    0.1529,
+    0.2897,
+    0.433,
+    0.5682,
+    0.6871,
+    0.7862,
+    0.8647,
+    0.9241,
+    0.9669,
+    0.9958,
+    1.0139,
+    1.0238,
+    1.0279,
+    1.0281,
+    1.0258,
+    1.0223,
+    1.0182,
+    1.0142,
+    1.0106,
+    1.0075,
+    1
+  );
+  --pin-ring: oklch(100% 0 0);
+  color-scheme: light;
+}
+
+/*
+ * Ночная тема: не инверсия. Фон около 20 % светлоты, чем выше поверхность — тем светлее,
+ * акцент на тёмном — яркий зелёный бренда с тёмным текстом.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: oklch(20.5% 0.008 130);
+  --color-surface: oklch(24.5% 0.008 130);
+  --color-surface-2: oklch(28.5% 0.009 130);
+  --color-line: oklch(33% 0.01 130);
+  --color-ink: oklch(95.5% 0.005 100);
+  --color-ink-2: oklch(78% 0.01 100);
+  --color-ink-3: oklch(66% 0.01 100);
+  --color-brand-tint: oklch(30% 0.05 130);
+  --color-brand-text: oklch(80% 0.15 128);
+  --color-primary: var(--color-brand);
+  --color-primary-hover: oklch(76% 0.17 128);
+  --color-on-primary: oklch(20% 0.02 130);
+  --color-partner-text: oklch(78% 0.13 50);
+  --color-partner-tint: oklch(30% 0.05 45);
+  --color-sos-text: oklch(76% 0.13 20);
+  --color-sos-tint: oklch(30% 0.06 18);
+  --color-amber-tint: oklch(30% 0.045 80);
+  --color-amber-text: oklch(84% 0.09 85);
+  --shadow-1: 0 1px 2px oklch(0% 0 0 / 0.3);
+  --shadow-2: 0 2px 6px oklch(0% 0 0 / 0.3), 0 12px 28px -10px oklch(0% 0 0 / 0.5);
+  --shadow-3: 0 4px 10px oklch(0% 0 0 / 0.3), 0 28px 60px -18px oklch(0% 0 0 / 0.6);
+  --shadow-sheet: 0 -1px 0 oklch(100% 0 0 / 0.06), 0 -16px 40px -16px oklch(0% 0 0 / 0.6);
+  --pin-ring: oklch(24.5% 0.008 130);
 }
 
 @layer base {
@@ -77,72 +183,221 @@
   }
   body {
     @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: 'ss01' 0;
     -webkit-tap-highlight-color: transparent;
   }
+  ::selection {
+    background: oklch(70.5% 0.175 128 / 0.3);
+  }
   :focus-visible {
-    outline: 2px solid var(--color-brand-dark);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
+  button {
+    cursor: pointer;
+  }
   dialog::backdrop {
-    background: rgb(20 23 26 / 0.45);
-    backdrop-filter: blur(2px);
+    background: oklch(20% 0.02 130 / 0.42);
+    backdrop-filter: blur(3px);
+  }
+  /* Уменьшенное движение: убираем перемещения и пульсацию, короткие смены цвета оставляем */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
-  /* Скрываем полосу прокрутки у горизонтальных лент чипсов, прокрутка остаётся */
   .no-scrollbar {
     scrollbar-width: none;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+  /* Лента чипсов в панели: мягкое затухание справа подсказывает, что её можно прокрутить */
+  .fade-x {
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 40px), transparent);
+  }
 
-  /* Пин места на карте: круг с иконкой и «хвостиком» */
+  /* Цифры в расстояниях, времени и счётчиках не прыгают */
+  .nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Стекло — только для слоёв поверх карты */
+  .glass {
+    background: color-mix(in oklch, var(--color-surface) 82%, transparent);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    .glass {
+      background: var(--color-surface);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass {
+      background: var(--color-surface);
+      backdrop-filter: none;
+    }
+  }
+
+  /* Тонкий контур вместо рамки. Через outline, чтобы не спорить с тенями */
+  .hairline {
+    outline: 1px solid color-mix(in oklch, var(--color-line) 80%, transparent);
+    outline-offset: -1px;
+  }
+
+  /* Нажатие: отклик за 120 мс */
+  .press {
+    transition:
+      transform 120ms var(--ease-out),
+      background-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  /* Зерно для тёмных карточек: убирает «пластик» у заливки */
+  .grain {
+    position: relative;
+    isolation: isolate;
+  }
+  .grain::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.08;
+    border-radius: inherit;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  /* ——— Пины ——— */
+
+  /* Каплевидный пин: SVG-форма, глиф поверх, хвост указывает точно в точку на карте */
   .pin {
     --pin-color: var(--color-cat-clinic);
     position: relative;
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50% 50% 50% 6px;
-    transform: rotate(-45deg);
-    background: var(--pin-color);
-    border: 2.5px solid #fff;
-    box-shadow: 0 6px 14px -6px rgb(20 23 26 / 0.55);
-    cursor: pointer;
+    display: block;
+    width: 40px;
+    height: 48px;
+    transform-origin: 50% 100%;
     transition:
-      transform 0.18s ease,
-      box-shadow 0.18s ease;
+      transform 220ms var(--spring-bounce),
+      opacity 200ms ease,
+      filter 200ms ease;
+    filter: drop-shadow(0 6px 8px oklch(25% 0.03 90 / 0.28))
+      drop-shadow(0 1px 1px oklch(25% 0.03 90 / 0.2));
   }
-  .pin > * {
-    transform: rotate(45deg);
-  }
-  .pin:hover,
-  .pin[data-hovered='true'] {
-    transform: rotate(-45deg) scale(1.1);
-  }
-  .pin[data-selected='true'] {
-    transform: rotate(-45deg) scale(1.22);
-    box-shadow:
-      0 0 0 5px rgb(255 255 255 / 0.9),
-      0 10px 22px -8px rgb(20 23 26 / 0.6);
-  }
-  .pin[data-dimmed='true'] {
-    opacity: 0.45;
-  }
-  .pin-star {
+  .pin-shape {
     position: absolute;
-    top: -7px;
-    right: -7px;
+    inset: 0;
+    fill: var(--pin-color);
+    stroke: var(--pin-ring);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .pin-glyph {
+    position: absolute;
+    top: 10px;
+    left: 11px;
+    color: oklch(100% 0 0);
+  }
+  .pin-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
     display: grid;
     place-items: center;
-    width: 18px;
-    height: 18px;
+    width: 17px;
+    height: 17px;
     border-radius: 999px;
     background: var(--color-partner);
-    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px var(--pin-ring);
+    color: oklch(100% 0 0);
+  }
+  .pin-dot {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pin:hover {
+      transform: scale(1.08);
+    }
+  }
+  .pin[data-hovered='true'] {
+    transform: scale(1.08);
+  }
+  .pin[data-selected='true'] {
+    transform: scale(1.2);
+  }
+  .pin[data-dimmed='true'] {
+    opacity: 0.42;
+    filter: saturate(0.5);
+  }
+
+  /* Подпись над выбранным пином */
+  .pin-label {
+    position: absolute;
+    bottom: calc(100% + 16px);
+    left: 50%;
+    display: flex;
+    max-width: 240px;
+    align-items: baseline;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-2);
+    white-space: nowrap;
+    translate: -50% 0;
+    animation: var(--animate-pop);
+    pointer-events: none;
+  }
+
+  /* Отдалённый масштаб: вместо капель — точки, чтобы карта не превращалась в кашу */
+  .zoom-far .pin {
+    width: 14px;
+    height: 14px;
+    filter: none;
+    translate: 0 7px;
+  }
+  .zoom-far .pin-shape,
+  .zoom-far .pin-glyph,
+  .zoom-far .pin-badge {
+    display: none;
+  }
+  .zoom-far .pin-dot {
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--pin-color);
+    box-shadow:
+      0 0 0 2px var(--pin-ring),
+      0 2px 6px oklch(25% 0.03 90 / 0.35);
+  }
+  .zoom-far .pin[data-selected='true'] {
+    transform: scale(1.4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .press:active {
+      transform: none;
+    }
+    .pin {
+      transition-property: opacity, filter;
+    }
   }
 }
 
@@ -154,11 +409,19 @@
   z-index: 3;
 }
 
-/* Подложка MapLibre: прячем лишнее, оставляем атрибуцию OSM */
-.maplibregl-ctrl-attrib {
-  font-family: var(--font-sans);
-  font-size: 11px;
-}
 .maplibregl-map {
   font-family: var(--font-sans);
+}
+.maplibregl-ctrl-attrib {
+  font-size: 11px;
+}
+.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in oklch, var(--color-surface) 85%, transparent);
+  color: var(--color-ink-2);
+}
+:root[data-theme='dark'] .maplibregl-ctrl-attrib a {
+  color: var(--color-ink-2);
+}
+:root[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
 }
