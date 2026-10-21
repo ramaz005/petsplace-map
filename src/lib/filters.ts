@@ -1,5 +1,6 @@
 import type { LngLat, Pet, Place, PlaceCategory } from '@/data/types'
 import { distanceMeters } from './geo'
+import { matchesQuery } from './search'
 import { isOpenAt } from './time'
 
 export type CategoryFilter = 'all' | PlaceCategory
@@ -48,15 +49,6 @@ export function petFit(place: Place, pet: Pet): PetFit {
     return { fits: false, reason: 'Только на руках или в переноске' }
   }
   return { fits: true }
-}
-
-const normalize = (value: string) => value.toLocaleLowerCase('ru-RU').replaceAll('ё', 'е').trim()
-
-function matchesQuery(place: Place, query: string): boolean {
-  const q = normalize(query)
-  if (!q) return true
-  const haystack = normalize([place.name, place.address, ...(place.services ?? [])].join(' '))
-  return haystack.includes(q)
 }
 
 export interface FilterContext {

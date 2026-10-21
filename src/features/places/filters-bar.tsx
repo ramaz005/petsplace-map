@@ -22,7 +22,7 @@ export function SearchField({ floating = false }: { floating?: boolean }) {
         type="search"
         value={query}
         onChange={(event) => setFilter('query', event.target.value)}
-        placeholder={floating ? 'Поиск мест' : 'Клиники, кафе, площадки'}
+        placeholder={floating ? 'Площадки, кафе, 24/7' : 'Площадка без поводка, кафе, 24/7'}
         className={`h-11 w-full rounded-full pr-10 pl-10 text-[15px] text-ink outline-none placeholder:text-ink-3 focus-visible:ring-2 focus-visible:ring-brand/60 [&::-webkit-search-cancel-button]:hidden ${
           floating
             ? 'bg-transparent'
