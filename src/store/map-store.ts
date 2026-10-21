@@ -68,6 +68,9 @@ interface MapState {
   voteHazard: (id: string, vote: 'confirm' | 'gone') => void
   setWalk: (walk: WalkState | null) => void
   setView: (view: View) => void
+  /** Десктоп: панель свёрнута, карта на весь экран */
+  panelCollapsed: boolean
+  setPanelCollapsed: (collapsed: boolean) => void
   setSheet: (sheet: SheetState) => void
   openDialog: (dialog: DialogKind) => void
   toggleCheckin: (placeId: string) => void
@@ -153,10 +156,17 @@ export const useMapStore = create<MapState>()((set) => ({
       selectedHazardId: null,
       hoveredId: null,
       sheet: id ? 'half' : s.sheet,
+      panelCollapsed: id ? false : s.panelCollapsed,
     })),
   hover: (id) => set({ hoveredId: id }),
   selectLost: (id) =>
-    set({ selectedLostId: id, selectedId: null, selectedHazardId: null, hoveredId: null }),
+    set((s) => ({
+      selectedLostId: id,
+      selectedId: null,
+      selectedHazardId: null,
+      hoveredId: null,
+      panelCollapsed: id ? false : s.panelCollapsed,
+    })),
   selectHazard: (id) =>
     set((s) => ({
       selectedHazardId: id,
@@ -164,6 +174,7 @@ export const useMapStore = create<MapState>()((set) => ({
       selectedLostId: null,
       hoveredId: null,
       sheet: id ? 'half' : s.sheet,
+      panelCollapsed: id ? false : s.panelCollapsed,
     })),
   toggleHazards: () => set((s) => ({ showHazards: !s.showHazards, selectedHazardId: null })),
   addHazard: (hazard) => set((s) => ({ hazards: [hazard, ...s.hazards] })),
@@ -176,6 +187,8 @@ export const useMapStore = create<MapState>()((set) => ({
     })),
   setWalk: (walk) => set({ walk }),
   setView: (view) => set({ view }),
+  panelCollapsed: false,
+  setPanelCollapsed: (panelCollapsed) => set({ panelCollapsed }),
   toggleLost: () => set((s) => ({ showLost: !s.showLost, selectedLostId: null })),
   setSheet: (sheet) => set({ sheet }),
   openDialog: (dialog) => set({ dialog }),

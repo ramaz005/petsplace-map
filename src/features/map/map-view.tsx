@@ -85,6 +85,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const overlaysRef = useRef({ route: walk?.route ?? null, hazards: showHazards ? hazards : [] })
   const mode = useMapStore((s) => s.mode)
   const theme = useMapStore((s) => s.theme)
+  const panelCollapsed = useMapStore((s) => s.panelCollapsed)
   const recenterTick = useMapStore((s) => s.recenterTick)
   const select = useMapStore((s) => s.select)
   const hover = useMapStore((s) => s.hover)
@@ -98,7 +99,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
 
   // Видимая часть карты: правее панели на десктопе, между шапкой и шторкой на телефоне
   const viewPadding: PaddingOptions = isDesktop
-    ? { left: DESKTOP_PANEL_INSET, right: 0, top: 0, bottom: 0 }
+    ? { left: panelCollapsed ? 0 : DESKTOP_PANEL_INSET, right: 0, top: 0, bottom: 0 }
     : { left: 0, right: 0, top: topInset, bottom: bottomInset }
 
   // 1. Создаём карту один раз

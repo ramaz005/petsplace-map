@@ -17,17 +17,13 @@ const WORDMARK_PATHS = [
 interface LogoProps {
   /** Только знак: для узкой шапки на телефоне */
   compact?: boolean
+  /** false — без ссылки на сайт, когда логотип стоит внутри другой кнопки */
+  asLink?: boolean
 }
 
-export function Logo({ compact = false }: LogoProps) {
-  return (
-    <a
-      href="https://petsplace.ru/"
-      target="_blank"
-      rel="noreferrer"
-      aria-label="PetsPlace — на сайт"
-      className="inline-flex h-8 shrink-0 items-center gap-2 text-[#7db21b]"
-    >
+export function Logo({ compact = false, asLink = true }: LogoProps) {
+  const content = (
+    <>
       <svg viewBox="0 0 32 32" className="h-full w-auto" fill="currentColor" aria-hidden>
         <path d={MARK_PATH} />
       </svg>
@@ -38,6 +34,19 @@ export function Logo({ compact = false }: LogoProps) {
           ))}
         </svg>
       )}
+    </>
+  )
+  const className = 'inline-flex h-8 shrink-0 items-center gap-2 text-[#7db21b]'
+  if (!asLink) return <span className={className}>{content}</span>
+  return (
+    <a
+      href="https://petsplace.ru/"
+      target="_blank"
+      rel="noreferrer"
+      aria-label="PetsPlace — на сайт"
+      className={className}
+    >
+      {content}
     </a>
   )
 }
