@@ -4,7 +4,18 @@ import type { CategoryFilter } from '@/lib/filters'
 import { useActivePet, useMapStore } from '@/store/map-store'
 import { CATEGORY_META } from './place-meta'
 
-const CATEGORY_ORDER: CategoryFilter[] = ['all', 'park', 'event', 'clinic', 'petfriendly', 'shop']
+const CATEGORY_ORDER: CategoryFilter[] = [
+  'all',
+  'park',
+  'event',
+  'clinic',
+  'petfriendly',
+  'grooming',
+  'pharmacy',
+  'boarding',
+  'training',
+  'shop',
+]
 
 export function SearchField({ floating = false }: { floating?: boolean }) {
   const query = useMapStore((s) => s.filters.query)

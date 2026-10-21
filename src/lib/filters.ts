@@ -106,6 +106,10 @@ export function countByCategory(
     park: 0,
     shop: 0,
     event: 0,
+    grooming: 0,
+    pharmacy: 0,
+    boarding: 0,
+    training: 0,
   }
   for (const { place } of filterPlaces(places, { ...filters, category: 'all' }, ctx)) {
     counts.all += 1

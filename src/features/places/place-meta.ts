@@ -1,7 +1,11 @@
 import {
   CafeIcon,
   ClinicIcon,
+  BoardingIcon,
   EventIcon,
+  GroomingIcon,
+  PharmacyIcon,
+  TrainingIcon,
   ParkIcon,
   ShopIcon,
   type PPIcon,
@@ -48,6 +52,30 @@ export const CATEGORY_META: Record<PlaceCategory, CategoryMeta> = {
     tint: 'color-mix(in oklab, var(--color-cat-event) 12%, var(--color-surface))',
     icon: EventIcon,
   },
+  grooming: {
+    label: 'Груминг',
+    color: 'var(--color-cat-grooming)',
+    tint: 'color-mix(in oklab, var(--color-cat-grooming) 12%, var(--color-surface))',
+    icon: GroomingIcon,
+  },
+  pharmacy: {
+    label: 'Ветаптеки',
+    color: 'var(--color-cat-pharmacy)',
+    tint: 'color-mix(in oklab, var(--color-cat-pharmacy) 12%, var(--color-surface))',
+    icon: PharmacyIcon,
+  },
+  boarding: {
+    label: 'Передержка',
+    color: 'var(--color-cat-boarding)',
+    tint: 'color-mix(in oklab, var(--color-cat-boarding) 12%, var(--color-surface))',
+    icon: BoardingIcon,
+  },
+  training: {
+    label: 'Дрессировка',
+    color: 'var(--color-cat-training)',
+    tint: 'color-mix(in oklab, var(--color-cat-training) 12%, var(--color-surface))',
+    icon: TrainingIcon,
+  },
 }
 
 export const SUBTYPE_LABEL: Record<PlaceSubtype, string> = {
@@ -60,6 +88,10 @@ export const SUBTYPE_LABEL: Record<PlaceSubtype, string> = {
   'dog-park': 'Площадка для собак',
   'pet-shop': 'Зоомагазин',
   exhibition: 'Выставка',
+  grooming: 'Груминг-салон',
+  'vet-pharmacy': 'Ветаптека',
+  boarding: 'Зоогостиница',
+  training: 'Кинолог',
 }
 
 export const ACCESS_LABEL: Record<PetRules['access'], string> = {

@@ -1,10 +1,10 @@
-import { Ambulance, Check, ChevronLeft, Share2, TriangleAlert, X } from 'lucide-react'
+import { Ambulance, Check, ChevronLeft, ChevronRight, Share2, TriangleAlert, X } from 'lucide-react'
 import { HAZARD_META } from '@/data/hazards'
 import { DEMO_USER_LOCATION, PLACES } from '@/data/places'
 import type { Hazard } from '@/data/types'
 import { nearestAlwaysOpenClinic } from '@/lib/filters'
 import { distanceMeters, formatDistance } from '@/lib/geo'
-import { formatHoursAgo } from '@/lib/hazards'
+import { formatHoursAgo, isHazardActive } from '@/lib/hazards'
 import { useMapStore } from '@/store/map-store'
 
 /** Карточка опасности: что случилось, как защитить питомца, подтвердить или снять отметку */
@@ -54,7 +54,9 @@ export function HazardDetails({ hazard }: { hazard: Hazard }) {
         Все места
       </button>
 
-      <div className="mt-3 flex items-start gap-3.5">
+      <HazardSwitcher current={hazard} />
+
+      <div className="mt-4 flex items-start gap-3.5">
         <span
           className="mt-1 grid size-11 shrink-0 rotate-45 place-items-center rounded-[12px] text-white shadow-2"
           style={{ background: meta.color }}
@@ -135,5 +137,77 @@ export function HazardDetails({ hazard }: { hazard: Hazard }) {
         Предупредить соседей
       </button>
     </article>
+  )
+}
+
+/**
+ * Переключатель между всеми опасностями рядом: ближние первыми.
+ * Стрелки ходят по кругу, карта сама перелетает к выбранной метке.
+ */
+function HazardSwitcher({ current }: { current: Hazard }) {
+  const hazards = useMapStore((s) => s.hazards)
+  const selectHazard = useMapStore((s) => s.selectHazard)
+  const list = hazards
+    .filter(isHazardActive)
+    .map((h) => ({ hazard: h, distance: distanceMeters(DEMO_USER_LOCATION, h) }))
+    .sort((a, b) => a.distance - b.distance)
+  const index = list.findIndex((item) => item.hazard.id === current.id)
+  if (list.length < 2 || index < 0) return null
+  const go = (step: 1 | -1) => {
+    const next = list[(index + step + list.length) % list.length]
+    if (next) selectHazard(next.hazard.id)
+  }
+
+  return (
+    <nav aria-label="Опасности рядом" className="mt-3">
+      <div className="flex items-center justify-between">
+        <span className="nums text-[12px] font-semibold tracking-[0.1em] text-ink-3 uppercase">
+          Опасность {index + 1} из {list.length}
+        </span>
+        <span className="flex gap-1">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            aria-label="Предыдущая опасность"
+            className="press grid size-8 place-items-center rounded-full bg-surface-2 text-ink-2 hover:text-ink"
+          >
+            <ChevronLeft size={16} strokeWidth={1.9} aria-hidden />
+          </button>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            aria-label="Следующая опасность"
+            className="press grid size-8 place-items-center rounded-full bg-surface-2 text-ink-2 hover:text-ink"
+          >
+            <ChevronRight size={16} strokeWidth={1.9} aria-hidden />
+          </button>
+        </span>
+      </div>
+      <ul className="no-scrollbar -mx-5 mt-2 flex gap-1.5 overflow-x-auto px-5">
+        {list.map(({ hazard, distance }) => {
+          const active = hazard.id === current.id
+          return (
+            <li key={hazard.id} className="shrink-0">
+              <button
+                type="button"
+                aria-current={active}
+                onClick={() => selectHazard(hazard.id)}
+                className={`press nums inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium ${
+                  active ? 'bg-ink text-surface' : 'bg-surface-2 text-ink-2 hover:text-ink'
+                }`}
+              >
+                <span
+                  className="size-[7px] rounded-full"
+                  style={{ background: HAZARD_META[hazard.kind].color }}
+                  aria-hidden
+                />
+                {HAZARD_META[hazard.kind].short} · {formatDistance(distance)}
+                {hazard.pending && <span className="opacity-70">· на проверке</span>}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </nav>
   )
 }

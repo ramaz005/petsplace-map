@@ -1,6 +1,15 @@
 // Модель данных карты. В проде эти же поля приходят из таблицы мест (вкладка «Места»).
 
-export type PlaceCategory = 'clinic' | 'petfriendly' | 'park' | 'shop' | 'event'
+export type PlaceCategory =
+  | 'clinic'
+  | 'petfriendly'
+  | 'park'
+  | 'shop'
+  | 'event'
+  | 'grooming'
+  | 'pharmacy'
+  | 'boarding'
+  | 'training'
 
 export type PlaceSubtype =
   | 'clinic'
@@ -12,6 +21,10 @@ export type PlaceSubtype =
   | 'dog-park'
   | 'pet-shop'
   | 'exhibition'
+  | 'grooming'
+  | 'vet-pharmacy'
+  | 'boarding'
+  | 'training'
 
 /** Часы работы: минуты от полуночи по Москве. close может быть 1440 (до 24:00). */
 export type OpeningHours = { kind: 'always' } | { kind: 'daily'; open: number; close: number }

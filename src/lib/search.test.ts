@@ -39,6 +39,15 @@ describe('умный поиск', () => {
     expect(find('выставка')).toEqual(['event-expo'])
   })
 
+  it('новые категории находятся по смыслу', () => {
+    const cat = (q: string) =>
+      new Set(find(q).map((id) => PLACES.find((p) => p.id === id)?.category))
+    expect(cat('подстричь собаку')).toEqual(new Set(['grooming']))
+    expect(cat('ветаптека')).toEqual(new Set(['pharmacy']))
+    expect(cat('передержка на отпуск')).toEqual(new Set(['boarding']))
+    expect(cat('дрессировка')).toEqual(new Set(['training']))
+  })
+
   it('пустой запрос и служебные слова не фильтруют', () => {
     expect(find('')).toHaveLength(PLACES.length)
     expect(find('рядом')).toHaveLength(PLACES.length)

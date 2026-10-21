@@ -127,3 +127,38 @@ export const EventIcon = createIcon('EventIcon', (fill) => (
     <path d="m12 6.6.75 1.5 1.65.25-1.2 1.15.3 1.65-1.5-.8-1.5.8.3-1.65-1.2-1.15 1.65-.25z" />
   </>
 ))
+
+/** Груминг: ножницы */
+export const GroomingIcon = createIcon('GroomingIcon', (fill) => (
+  <>
+    <circle {...fill} cx="6.5" cy="7" r="2.75" />
+    <circle {...fill} cx="6.5" cy="17" r="2.75" />
+    <path d="M8.9 8.5 20 17.5M8.9 15.5 20 6.5" />
+  </>
+))
+
+/** Ветаптека: флакон с крестом */
+export const PharmacyIcon = createIcon('PharmacyIcon', (fill) => (
+  <>
+    <path d="M8.5 3.5h7v3h-7z" />
+    <path {...fill} d="M7 6.5h10v12.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19z" />
+    <path d="M12 10.5v5M9.5 13h5" />
+  </>
+))
+
+/** Передержка: дом с сердцем */
+export const BoardingIcon = createIcon('BoardingIcon', (fill) => (
+  <>
+    <path {...fill} d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z" />
+    <path d="M12 17.25s-3-1.75-3-3.6a1.55 1.55 0 0 1 3-.7 1.55 1.55 0 0 1 3 .7c0 1.85-3 3.6-3 3.6z" />
+  </>
+))
+
+/** Дрессировка: свисток */
+export const TrainingIcon = createIcon('TrainingIcon', (fill) => (
+  <>
+    <circle {...fill} cx="9" cy="14" r="5" />
+    <path d="M12.5 10.4 20.5 9v4l-6.6.5" />
+    <circle cx="9" cy="14" r="1.25" />
+  </>
+))

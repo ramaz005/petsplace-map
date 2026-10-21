@@ -6,6 +6,8 @@ interface HazardMeta {
   color: string
   /** Сколько часов отметка живёт без новых подтверждений */
   ttlHours: number
+  /** Короткое название для переключателя опасностей */
+  short: string
   tips: string[]
 }
 
@@ -14,6 +16,7 @@ export const HAZARD_META: Record<HazardKind, HazardMeta> = {
     label: 'Отравленные приманки',
     color: '#d7314b',
     ttlHours: 72,
+    short: 'Отрава',
     tips: [
       'Наденьте намордник и не давайте подбирать с земли',
       'Рвота, слюнотечение, дрожь, судороги — сразу в клинику 24/7',
@@ -24,6 +27,7 @@ export const HAZARD_META: Record<HazardKind, HazardMeta> = {
     label: 'Битое стекло',
     color: '#c98a12',
     ttlHours: 48,
+    short: 'Стекло',
     tips: [
       'Обойдите участок или ведите собаку на коротком поводке',
       'Осмотрите лапы после прогулки',
@@ -33,12 +37,14 @@ export const HAZARD_META: Record<HazardKind, HazardMeta> = {
     label: 'Много клещей',
     color: '#7a6a1f',
     ttlHours: 168,
+    short: 'Клещи',
     tips: ['Обработайте питомца заранее', 'После прогулки осмотрите шею, уши и пах'],
   },
   aggressive: {
     label: 'Агрессивная собака без поводка',
     color: '#e0662e',
     ttlHours: 24,
+    short: 'Собака',
     tips: ['Не подходите и не бегите', 'Возьмите питомца на короткий поводок и уходите спокойно'],
   },
 }
@@ -64,6 +70,16 @@ export const DEMO_HAZARDS: Hazard[] = [
     hoursAgo: 6,
     confirmations: 2,
     note: 'Разбитые бутылки у входа на площадку',
+  },
+  {
+    id: 'hz-dog-argunovskaya',
+    kind: 'aggressive',
+    lat: 55.8183,
+    lon: 37.6209,
+    radiusM: 100,
+    hoursAgo: 3,
+    confirmations: 3,
+    note: 'Хаски без поводка и намордника бросается на собак по вечерам',
   },
   {
     id: 'hz-ticks-park',
