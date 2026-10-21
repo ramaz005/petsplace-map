@@ -62,7 +62,7 @@ export function MobileLayout() {
       />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))]">
-        <div className="glass hairline pointer-events-auto flex h-14 items-center gap-1 rounded-full pr-1 pl-2.5 shadow-2">
+        <div className="glass hairline pointer-events-auto relative z-10 flex h-14 items-center gap-1 rounded-full pr-1 pl-2.5 shadow-2">
           <Logo compact />
           <div className="min-w-0 flex-1">
             <SearchField floating />
