@@ -5,7 +5,17 @@ import {
   type PaddingOptions,
   type PositionAnchor,
 } from 'maplibre-gl'
-import { Ambulance, LocateFixed, Minus, Moon, Plus, Siren, Sun } from 'lucide-react'
+import {
+  Ambulance,
+  LocateFixed,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Moon,
+  Plus,
+  Siren,
+  Sun,
+} from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { DEMO_USER_LOCATION, LOST_PETS, PLACES } from '@/data/places'
@@ -71,6 +81,8 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const selectLost = useMapStore((s) => s.selectLost)
   const toggleLost = useMapStore((s) => s.toggleLost)
   const toggleTheme = useMapStore((s) => s.toggleTheme)
+  const sheet = useMapStore((s) => s.sheet)
+  const setSheet = useMapStore((s) => s.setSheet)
   const openDialog = useMapStore((s) => s.openDialog)
   const pushToast = useMapStore((s) => s.pushToast)
 
@@ -359,6 +371,18 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
                 <Minus size={18} strokeWidth={1.75} aria-hidden />
               </MapButton>
             </>
+          )}
+          {!isDesktop && (
+            <MapButton
+              label={sheet === 'hidden' ? 'Показать список' : 'Карта на весь экран'}
+              onClick={() => setSheet(sheet === 'hidden' ? 'peek' : 'hidden')}
+            >
+              {sheet === 'hidden' ? (
+                <Minimize2 size={18} strokeWidth={1.75} aria-hidden />
+              ) : (
+                <Maximize2 size={18} strokeWidth={1.75} aria-hidden />
+              )}
+            </MapButton>
           )}
           <MapButton label="Показать, где я" onClick={() => useMapStore.getState().recenter()}>
             <LocateFixed size={18} strokeWidth={1.75} aria-hidden />

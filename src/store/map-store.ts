@@ -4,7 +4,8 @@ import type { Pet } from '@/data/types'
 import { DEFAULT_FILTERS, type PlaceFilters } from '@/lib/filters'
 
 export type Mode = 'browse' | 'vaccine'
-export type SheetState = 'peek' | 'half' | 'full'
+/** hidden — шторка свёрнута до полоски, карта на весь экран */
+export type SheetState = 'hidden' | 'peek' | 'half' | 'full'
 export type DialogKind = 'add-place' | 'report-lost' | null
 export type ToastTone = 'success' | 'info' | 'sos'
 export type Theme = 'light' | 'dark'

@@ -1,15 +1,19 @@
+import { List } from 'lucide-react'
 import { useRef, useSyncExternalStore } from 'react'
 import { Logo } from '@/components/ui/logo'
 import { MapView } from '@/features/map/map-view'
 import { PetSwitcher } from '@/features/pets/pet-switcher'
 import { CategoryChips, SearchField } from '@/features/places/filters-bar'
 import { usePlaceResults } from '@/features/places/use-place-results'
+import { PLACES_WORD, plural } from '@/lib/plural'
 import { useMapStore, type SheetState } from '@/store/map-store'
 import { PanelContent } from './panel-content'
 
 /** Высота плавающей шапки с поиском и чипсами, px */
 const TOP_BAR_HEIGHT = 124
 const PEEK_HEIGHT = 244
+/** Свёрнутая шторка: только ручка и кнопка «Список» — карте весь экран */
+const HIDDEN_HEIGHT = 72
 const SWIPE_THRESHOLD = 40
 
 function useViewportHeight(): number {
@@ -23,7 +27,7 @@ function useViewportHeight(): number {
   )
 }
 
-const ORDER: SheetState[] = ['peek', 'half', 'full']
+const ORDER: SheetState[] = ['hidden', 'peek', 'half', 'full']
 
 /** Телефон: карта на весь экран, поиск парит сверху, список — шторка снизу */
 export function MobileLayout() {
@@ -36,6 +40,7 @@ export function MobileLayout() {
   const contentKey = useMapStore((s) => s.selectedId ?? s.selectedLostId ?? 'list')
 
   const heights: Record<SheetState, number> = {
+    hidden: HIDDEN_HEIGHT,
     peek: PEEK_HEIGHT,
     half: Math.round(viewportHeight * 0.54),
     full: viewportHeight - TOP_BAR_HEIGHT + 4,
@@ -53,7 +58,7 @@ export function MobileLayout() {
         isDesktop={false}
         topInset={TOP_BAR_HEIGHT}
         bottomInset={heights[sheet]}
-        hideFabs={sheet !== 'peek'}
+        hideFabs={sheet === 'half' || sheet === 'full'}
       />
 
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 px-3 pt-[max(12px,env(safe-area-inset-top))]">
@@ -95,9 +100,22 @@ export function MobileLayout() {
         </button>
         <div
           key={contentKey}
-          className="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(16px,env(safe-area-inset-bottom))]"
+          className={`min-h-0 flex-1 overflow-y-auto px-5 ${
+            sheet === 'hidden' ? 'pb-0' : 'pb-[max(16px,env(safe-area-inset-bottom))]'
+          }`}
         >
-          <PanelContent results={results} counts={counts} minutes={minutes} variant="mobile" />
+          {sheet === 'hidden' ? (
+            <button
+              type="button"
+              onClick={() => setSheet('peek')}
+              className="press nums -mt-1 flex h-9 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-ink-2"
+            >
+              <List size={16} strokeWidth={1.9} aria-hidden />
+              Список · {results.length} {plural(results.length, PLACES_WORD)} рядом
+            </button>
+          ) : (
+            <PanelContent results={results} counts={counts} minutes={minutes} variant="mobile" />
+          )}
         </div>
       </section>
     </div>
