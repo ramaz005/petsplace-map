@@ -37,7 +37,9 @@ export function MobileLayout() {
   const viewportHeight = useViewportHeight()
   const dragStartY = useRef<number | null>(null)
   // Новый ключ при выборе места — список прокрутки сбрасывается к началу карточки
-  const contentKey = useMapStore((s) => s.selectedId ?? s.selectedLostId ?? 'list')
+  const contentKey = useMapStore(
+    (s) => s.selectedId ?? s.selectedLostId ?? s.selectedHazardId ?? 'list',
+  )
 
   const heights: Record<SheetState, number> = {
     hidden: HIDDEN_HEIGHT,

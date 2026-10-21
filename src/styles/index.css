@@ -429,3 +429,51 @@
 :root[data-theme='dark'] .maplibregl-ctrl-attrib-button {
   filter: invert(1);
 }
+
+/* Метка опасности: ромб-предупреждение цвета вида опасности */
+.hazard-pin {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--hazard-color);
+  color: #fff;
+  rotate: 45deg;
+  box-shadow:
+    0 0 0 2.5px var(--pin-ring),
+    0 6px 14px -4px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+  transition: scale 200ms var(--ease-out);
+}
+.hazard-pin svg {
+  rotate: -45deg;
+}
+.hazard-pin[data-selected='true'] {
+  scale: 1.2;
+}
+.hazard-pin[data-pending='true'] {
+  opacity: 0.75;
+  outline: 2px dashed var(--hazard-color);
+  outline-offset: 3px;
+}
+.zoom-far .hazard-pin {
+  scale: 0.6;
+}
+
+/* Номер остановки прогулки */
+.walk-stop {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 999px;
+  background: #5e9a12;
+  color: #fff;
+  font: 700 13px/1 var(--font-sans);
+  box-shadow:
+    0 0 0 3px #fff,
+    0 4px 10px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+  translate: 16px -42px;
+}

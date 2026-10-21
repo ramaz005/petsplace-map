@@ -1,12 +1,22 @@
 import { create } from 'zustand'
+import { DEMO_HAZARDS } from '@/data/hazards'
+import type { RouteLine } from '@/lib/route'
+import type { WalkPlan } from '@/lib/walk'
 import { PETS } from '@/data/places'
-import type { Pet } from '@/data/types'
+import type { Hazard, Pet } from '@/data/types'
 import { DEFAULT_FILTERS, type PlaceFilters } from '@/lib/filters'
 
 export type Mode = 'browse' | 'vaccine'
 /** hidden — шторка свёрнута до полоски, карта на весь экран */
 export type SheetState = 'hidden' | 'peek' | 'half' | 'full'
-export type DialogKind = 'add-place' | 'report-lost' | null
+export type DialogKind = 'add-place' | 'report-lost' | 'report-hazard' | null
+export type View = 'map' | 'partner'
+
+/** Построенная прогулка: план и линия маршрута */
+export interface WalkState {
+  plan: WalkPlan
+  route: RouteLine
+}
 export type ToastTone = 'success' | 'info' | 'sos'
 export type Theme = 'light' | 'dark'
 
@@ -24,6 +34,13 @@ interface MapState {
   selectedId: string | null
   hoveredId: string | null
   selectedLostId: string | null
+  hazards: Hazard[]
+  showHazards: boolean
+  selectedHazardId: string | null
+  /** Как пользователь отметился по каждой опасности: один голос на отметку */
+  hazardVotes: Record<string, 'confirm' | 'gone'>
+  walk: WalkState | null
+  view: View
   showLost: boolean
   sheet: SheetState
   dialog: DialogKind
@@ -45,6 +62,12 @@ interface MapState {
   hover: (id: string | null) => void
   selectLost: (id: string | null) => void
   toggleLost: () => void
+  selectHazard: (id: string | null) => void
+  toggleHazards: () => void
+  addHazard: (hazard: Hazard) => void
+  voteHazard: (id: string, vote: 'confirm' | 'gone') => void
+  setWalk: (walk: WalkState | null) => void
+  setView: (view: View) => void
   setSheet: (sheet: SheetState) => void
   openDialog: (dialog: DialogKind) => void
   toggleCheckin: (placeId: string) => void
@@ -100,6 +123,16 @@ export const useMapStore = create<MapState>()((set) => ({
   toasts: [],
   recenterTick: 0,
   theme: initialTheme(),
+  hazards: DEMO_HAZARDS,
+  showHazards: true,
+  selectedHazardId: null,
+  hazardVotes: {},
+  walk: null,
+  view:
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('view') === 'partner'
+      ? 'partner'
+      : 'map',
 
   setFilter: (key, value) => set((s) => ({ filters: { ...s.filters, [key]: value } })),
   resetFilters: () => set({ filters: DEFAULT_FILTERS, mode: 'browse' }),
@@ -117,11 +150,32 @@ export const useMapStore = create<MapState>()((set) => ({
     set((s) => ({
       selectedId: id,
       selectedLostId: null,
+      selectedHazardId: null,
       hoveredId: null,
       sheet: id ? 'half' : s.sheet,
     })),
   hover: (id) => set({ hoveredId: id }),
-  selectLost: (id) => set({ selectedLostId: id, selectedId: null, hoveredId: null }),
+  selectLost: (id) =>
+    set({ selectedLostId: id, selectedId: null, selectedHazardId: null, hoveredId: null }),
+  selectHazard: (id) =>
+    set((s) => ({
+      selectedHazardId: id,
+      selectedId: null,
+      selectedLostId: null,
+      hoveredId: null,
+      sheet: id ? 'half' : s.sheet,
+    })),
+  toggleHazards: () => set((s) => ({ showHazards: !s.showHazards, selectedHazardId: null })),
+  addHazard: (hazard) => set((s) => ({ hazards: [hazard, ...s.hazards] })),
+  voteHazard: (id, vote) =>
+    set((s) => ({
+      hazardVotes: { ...s.hazardVotes, [id]: vote },
+      hazards: s.hazards.map((h) =>
+        h.id === id && vote === 'confirm' ? { ...h, confirmations: h.confirmations + 1 } : h,
+      ),
+    })),
+  setWalk: (walk) => set({ walk }),
+  setView: (view) => set({ view }),
   toggleLost: () => set((s) => ({ showLost: !s.showLost, selectedLostId: null })),
   setSheet: (sheet) => set({ sheet }),
   openDialog: (dialog) => set({ dialog }),

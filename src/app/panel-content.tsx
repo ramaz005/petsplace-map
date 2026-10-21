@@ -1,6 +1,9 @@
 import { Plus } from 'lucide-react'
 import { LOST_PETS, PLACES } from '@/data/places'
 import { AddPlaceDialog } from '@/features/add-place/add-place-dialog'
+import { HazardAlert } from '@/features/hazards/hazard-alert'
+import { HazardDetails } from '@/features/hazards/hazard-details'
+import { ReportHazardDialog } from '@/features/hazards/report-hazard-dialog'
 import { LostDetails } from '@/features/lost/lost-details'
 import { ReportLostDialog } from '@/features/lost/report-lost-dialog'
 import { CategoryChips, SearchField, ToggleChips } from '@/features/places/filters-bar'
@@ -9,6 +12,7 @@ import { PlaceList } from '@/features/places/place-list'
 import { Recommendations } from '@/features/recommend/recommendations'
 import { ReminderCard } from '@/features/reminder/reminder-card'
 import { SeasonTip } from '@/features/reminder/season-tip'
+import { WalkCard } from '@/features/walk/walk-card'
 import type { CategoryFilter, PlaceResult } from '@/lib/filters'
 import { useMapStore } from '@/store/map-store'
 
@@ -25,16 +29,21 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
   const selectedLostId = useMapStore((s) => s.selectedLostId)
   const openDialog = useMapStore((s) => s.openDialog)
   const mode = useMapStore((s) => s.mode)
+  const setView = useMapStore((s) => s.setView)
+  const selectedHazard = useMapStore((s) => s.hazards.find((h) => h.id === s.selectedHazardId))
   const selectedPlace = PLACES.find((p) => p.id === selectedId)
   const selectedLost = LOST_PETS.find((p) => p.id === selectedLostId)
 
+  if (selectedHazard) return <HazardDetails hazard={selectedHazard} />
   if (selectedLost) return <LostDetails pet={selectedLost} />
   if (selectedPlace) return <PlaceDetails place={selectedPlace} minutes={minutes} />
 
   return (
     <div className="flex flex-col gap-4">
+      <HazardAlert />
       <ReminderCard />
       <SeasonTip />
+      {mode === 'browse' && <WalkCard />}
       {mode === 'browse' && <Recommendations />}
       {variant === 'desktop' && (
         <div className="mt-1 flex flex-col gap-3">
@@ -54,6 +63,13 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
           Добавить место
         </button>
       )}
+      <button
+        type="button"
+        onClick={() => setView('partner')}
+        className="self-start text-[13px] font-semibold text-brand-text hover:underline"
+      >
+        Для клиник и заведений: кабинет партнёра →
+      </button>
       <p className="pb-1 text-[12px] leading-relaxed text-ink-3">
         Демо-версия: названия мест и акции вымышлены. Карта © OpenStreetMap, OpenFreeMap.
       </p>
@@ -66,6 +82,7 @@ export function AppDialogs() {
   return (
     <>
       <AddPlaceDialog />
+      <ReportHazardDialog />
       <ReportLostDialog />
     </>
   )

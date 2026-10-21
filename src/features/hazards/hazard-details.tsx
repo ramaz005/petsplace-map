@@ -1,0 +1,139 @@
+import { Ambulance, Check, ChevronLeft, Share2, TriangleAlert, X } from 'lucide-react'
+import { HAZARD_META } from '@/data/hazards'
+import { DEMO_USER_LOCATION, PLACES } from '@/data/places'
+import type { Hazard } from '@/data/types'
+import { nearestAlwaysOpenClinic } from '@/lib/filters'
+import { distanceMeters, formatDistance } from '@/lib/geo'
+import { formatHoursAgo } from '@/lib/hazards'
+import { useMapStore } from '@/store/map-store'
+
+/** Карточка опасности: что случилось, как защитить питомца, подтвердить или снять отметку */
+export function HazardDetails({ hazard }: { hazard: Hazard }) {
+  const selectHazard = useMapStore((s) => s.selectHazard)
+  const select = useMapStore((s) => s.select)
+  const vote = useMapStore((s) => s.hazardVotes[hazard.id])
+  const voteHazard = useMapStore((s) => s.voteHazard)
+  const pushToast = useMapStore((s) => s.pushToast)
+  const meta = HAZARD_META[hazard.kind]
+  const distance = distanceMeters(DEMO_USER_LOCATION, hazard)
+  const clinic = nearestAlwaysOpenClinic(PLACES, DEMO_USER_LOCATION)
+
+  const share = async () => {
+    const text = `Осторожно: ${meta.label.toLowerCase()} — ${hazard.note}. Карта PetsPlace`
+    try {
+      await navigator.clipboard.writeText(text)
+      pushToast({
+        tone: 'success',
+        title: 'Предупреждение скопировано',
+        description: 'Перешлите в чат дома или района',
+      })
+    } catch {
+      pushToast({ tone: 'info', title: 'Не удалось скопировать', description: text })
+    }
+  }
+
+  const onVote = (value: 'confirm' | 'gone') => {
+    voteHazard(hazard.id, value)
+    pushToast({
+      tone: 'success',
+      title:
+        value === 'confirm'
+          ? 'Спасибо, подтверждение учтено'
+          : 'Спасибо, проверим и снимем отметку',
+    })
+  }
+
+  return (
+    <article className="animate-rise" aria-labelledby="hazard-title">
+      <button
+        type="button"
+        onClick={() => selectHazard(null)}
+        className="press -ml-2 inline-flex h-9 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-[14px] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink"
+      >
+        <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
+        Все места
+      </button>
+
+      <div className="mt-3 flex items-start gap-3.5">
+        <span
+          className="mt-1 grid size-11 shrink-0 rotate-45 place-items-center rounded-[12px] text-white shadow-2"
+          style={{ background: meta.color }}
+        >
+          <TriangleAlert size={20} strokeWidth={2.1} className="-rotate-45" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">
+            {hazard.pending ? 'На проверке' : `Подтвердили ${hazard.confirmations}`} ·{' '}
+            {formatHoursAgo(hazard.hoursAgo)}
+          </p>
+          <h2
+            id="hazard-title"
+            className="mt-1 text-[24px] leading-tight font-semibold tracking-[-0.02em]"
+          >
+            {meta.label}
+          </h2>
+          <p className="nums mt-1 text-[13px] text-ink-2">
+            {formatDistance(distance)} от вас · зона {hazard.radiusM}&nbsp;м
+          </p>
+        </div>
+      </div>
+      <p className="mt-4 text-[15px] leading-relaxed text-ink-2">{hazard.note}</p>
+
+      <section className="mt-4 rounded-lg bg-surface-2 p-4">
+        <h3 className="text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">
+          Что делать
+        </h3>
+        <ul className="mt-2 flex flex-col gap-1.5 text-[14px] leading-snug">
+          {meta.tips.map((tip) => (
+            <li key={tip} className="flex gap-2">
+              <span
+                className="mt-[7px] size-1.5 shrink-0 rounded-full"
+                style={{ background: meta.color }}
+              />
+              {tip}
+            </li>
+          ))}
+        </ul>
+        {hazard.kind === 'poison' && clinic && (
+          <button
+            type="button"
+            onClick={() => select(clinic.id)}
+            className="press mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-sos px-4 text-[14px] font-semibold text-white"
+          >
+            <Ambulance size={17} strokeWidth={1.75} aria-hidden />
+            {clinic.name} · 24/7
+          </button>
+        )}
+      </section>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          disabled={Boolean(vote)}
+          onClick={() => onVote('confirm')}
+          className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink text-[14px] font-semibold text-surface disabled:opacity-50"
+        >
+          <Check size={17} strokeWidth={2} aria-hidden />
+          {vote === 'confirm' ? 'Подтверждено' : 'Подтверждаю'}
+        </button>
+        <button
+          type="button"
+          disabled={Boolean(vote)}
+          onClick={() => onVote('gone')}
+          className="press inline-flex h-12 items-center justify-center gap-2 rounded-full bg-surface-2 text-[14px] font-semibold disabled:opacity-50"
+        >
+          <X size={17} strokeWidth={2} aria-hidden />
+          {vote === 'gone' ? 'Отправлено' : 'Уже убрали'}
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={share}
+        className="press mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full text-[14px] font-semibold text-ink-2 hover:bg-surface-2"
+      >
+        <Share2 size={16} strokeWidth={1.75} aria-hidden />
+        Предупредить соседей
+      </button>
+    </article>
+  )
+}

@@ -109,3 +109,20 @@ export interface LngLat {
   lat: number
   lon: number
 }
+
+export type HazardKind = 'poison' | 'glass' | 'ticks' | 'aggressive'
+
+/** Опасность от пользователей: отрава, стекло, клещи, агрессивная собака */
+export interface Hazard {
+  id: string
+  kind: HazardKind
+  lat: number
+  lon: number
+  /** Радиус зоны, м */
+  radiusM: number
+  hoursAgo: number
+  confirmations: number
+  note: string
+  /** Новая отметка ждёт проверки модератором */
+  pending?: boolean
+}

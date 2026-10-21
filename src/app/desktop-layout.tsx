@@ -9,7 +9,9 @@ import { PanelContent } from './panel-content'
 export function DesktopLayout() {
   const { results, counts, minutes } = usePlaceResults()
   // Новый ключ при выборе места — панель прокручивается к началу карточки
-  const contentKey = useMapStore((s) => s.selectedId ?? s.selectedLostId ?? 'list')
+  const contentKey = useMapStore(
+    (s) => s.selectedId ?? s.selectedLostId ?? s.selectedHazardId ?? 'list',
+  )
   return (
     <div className="relative h-dvh overflow-hidden">
       <MapView results={results} isDesktop bottomInset={0} topInset={0} hideFabs={false} />

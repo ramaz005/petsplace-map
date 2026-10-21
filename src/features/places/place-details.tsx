@@ -14,13 +14,16 @@ import {
   Share2,
   Star,
   Syringe,
+  TriangleAlert,
 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { DogIcon } from '@/components/icons/pp-icons'
 import { Badge } from '@/components/ui/badge'
 import { DEMO_USER_LOCATION } from '@/data/places'
 import type { Place } from '@/data/types'
+import { HAZARD_META } from '@/data/hazards'
 import { petFit } from '@/lib/filters'
+import { formatHoursAgo, hazardsNear } from '@/lib/hazards'
 import { distanceMeters, formatDistance, walkingMinutes } from '@/lib/geo'
 import { phoneHref, yandexRouteUrl } from '@/lib/links'
 import { DAYS, DOGS, plural, REVIEWS } from '@/lib/plural'
@@ -174,6 +177,7 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
       </dl>
 
       <div className="mt-4 flex flex-col gap-3">
+        <NearbyHazard place={place} />
         <PetFitBlock place={place} fits={fit.fits} reason={fit.reason} />
         {place.event && <EventBlock place={place} />}
         {place.partner && <PartnerTicket place={place} />}
@@ -205,6 +209,31 @@ interface ActionTileProps {
   pressed?: boolean
   onClick?: () => void
   children: ReactNode
+}
+
+/** Предупреждение в карточке места, если рядом есть отметка об опасности */
+function NearbyHazard({ place }: { place: Place }) {
+  const hazards = useMapStore((s) => s.hazards)
+  const selectHazard = useMapStore((s) => s.selectHazard)
+  const near = hazardsNear(place, hazards, 100)[0]
+  if (!near) return null
+  return (
+    <button
+      type="button"
+      onClick={() => selectHazard(near.hazard.id)}
+      className="press flex items-center gap-2.5 rounded-lg bg-sos-tint p-3.5 text-left text-[14px]"
+    >
+      <TriangleAlert size={18} strokeWidth={1.9} className="shrink-0 text-sos-text" aria-hidden />
+      <span>
+        <b className="font-semibold text-sos-text">
+          В {formatDistance(near.distance)}: {HAZARD_META[near.hazard.kind].label.toLowerCase()}
+        </b>
+        <span className="block text-[12px] text-ink-2">
+          {formatHoursAgo(near.hazard.hoursAgo)} · подтвердили {near.hazard.confirmations}
+        </span>
+      </span>
+    </button>
+  )
 }
 
 function ActionTile({ label, href, pressed, onClick, children }: ActionTileProps) {

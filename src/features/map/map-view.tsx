@@ -14,6 +14,7 @@ import {
   Moon,
   Plus,
   Siren,
+  TriangleAlert,
   Sun,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -25,6 +26,8 @@ import { nearestAlwaysOpenClinic, type PlaceResult } from '@/lib/filters'
 import { useMapStore } from '@/store/map-store'
 import { configureMaplibreWorker } from './maplibre-worker'
 import { createMapStyle } from './petsplace-style'
+import { syncOverlays } from './overlays'
+import { createHazardElement, createWalkStopElement } from './dom-markers'
 import { LostPin, PlacePin, UserDot } from './pins'
 
 /** Если стиль подложки не пришёл за это время, показываем сообщение, а не пустой экран */
@@ -73,6 +76,13 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const hoveredId = useMapStore((s) => s.hoveredId)
   const selectedLostId = useMapStore((s) => s.selectedLostId)
   const showLost = useMapStore((s) => s.showLost)
+  const hazards = useMapStore((s) => s.hazards)
+  const showHazards = useMapStore((s) => s.showHazards)
+  const selectedHazardId = useMapStore((s) => s.selectedHazardId)
+  const walk = useMapStore((s) => s.walk)
+  const toggleHazards = useMapStore((s) => s.toggleHazards)
+  // Актуальные данные слоёв: нужны и в обработчике смены стиля, который живёт дольше рендера
+  const overlaysRef = useRef({ route: walk?.route ?? null, hazards: showHazards ? hazards : [] })
   const mode = useMapStore((s) => s.mode)
   const theme = useMapStore((s) => s.theme)
   const recenterTick = useMapStore((s) => s.recenterTick)
@@ -125,6 +135,8 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
         syncZoomClass()
         current.on('zoom', syncZoomClass)
         current.on('style.load', () => {
+          // Смена темы пересоздаёт стиль: возвращаем наши слои поверх новой подложки
+          syncOverlays(current, overlaysRef.current.route, overlaysRef.current.hazards)
           styleArrived = true
           setBasemap('ready')
         })
@@ -138,6 +150,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
           if (target instanceof Element && target.closest('.maplibregl-marker')) return
           useMapStore.getState().select(null)
           useMapStore.getState().selectLost(null)
+          useMapStore.getState().selectHazard(null)
         })
         setMap(current)
       })
@@ -156,7 +169,8 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   useEffect(() => {
     if (!map || appliedThemeRef.current === theme) return
     appliedThemeRef.current = theme
-    map.setStyle(createMapStyle(theme))
+    // Без diff: свои слои вернёт обработчик style.load, а diff удалил бы их молча
+    map.setStyle(createMapStyle(theme), { diff: false })
   }, [map, theme])
 
   // 3. Центр карты — в видимой части: правее панели на десктопе, между шапкой и шторкой на телефоне.
@@ -204,6 +218,46 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     }
   }, [map, slots])
 
+  // 4б. Зоны опасностей и линия прогулки
+  useEffect(() => {
+    overlaysRef.current = { route: walk?.route ?? null, hazards: showHazards ? hazards : [] }
+    if (!map || !map.getLayer('background')) return
+    try {
+      syncOverlays(map, overlaysRef.current.route, overlaysRef.current.hazards)
+    } catch {
+      /* стиль ещё грузится — слои добавит обработчик style.load */
+    }
+  }, [map, walk, hazards, showHazards])
+
+  // 4в. Метки опасностей: их добавляют пользователи, поэтому пересоздаём при изменении списка
+  useEffect(() => {
+    if (!map || !showHazards) return
+    const markers = hazards.map((hazard) =>
+      new Marker({
+        element: createHazardElement(hazard, hazard.id === selectedHazardId, () =>
+          useMapStore.getState().selectHazard(hazard.id),
+        ),
+      })
+        .setLngLat([hazard.lon, hazard.lat])
+        .addTo(map),
+    )
+    return () => markers.forEach((m) => m.remove())
+  }, [map, hazards, showHazards, selectedHazardId])
+
+  // 4г. Остановки прогулки и камера на весь круг
+  useEffect(() => {
+    if (!map || !walk) return
+    const markers = walk.plan.stops.map((stop, index) =>
+      new Marker({ element: createWalkStopElement(index + 1, stop.name), anchor: 'center' })
+        .setLngLat([stop.lon, stop.lat])
+        .addTo(map),
+    )
+    const bounds = new LngLatBounds()
+    for (const c of walk.route.coordinates) bounds.extend(c)
+    map.fitBounds(bounds, { padding: isDesktop ? 90 : 50, maxZoom: 16, duration: 700 })
+    return () => markers.forEach((m) => m.remove())
+  }, [map, walk, isDesktop])
+
   // 5. Выбранный и наведённый маркер — поверх соседей
   useEffect(() => {
     for (const [id, marker] of placeMarkersRef.current) {
@@ -218,7 +272,9 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   useEffect(() => {
     if (!map) return
     const target =
-      PLACES.find((p) => p.id === selectedId) ?? LOST_PETS.find((p) => p.id === selectedLostId)
+      PLACES.find((p) => p.id === selectedId) ??
+      LOST_PETS.find((p) => p.id === selectedLostId) ??
+      useMapStore.getState().hazards.find((h) => h.id === selectedHazardId)
     if (!target) return
     map.easeTo({
       center: [target.lon, target.lat],
@@ -226,7 +282,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       padding: { left: padLeft, right: 0, top: padTop, bottom: padBottom },
       duration: 650,
     })
-  }, [map, selectedId, selectedLostId, padLeft, padTop, padBottom])
+  }, [map, selectedId, selectedLostId, selectedHazardId, padLeft, padTop, padBottom])
 
   useEffect(() => {
     if (!map || recenterTick === 0) return
@@ -384,6 +440,17 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
               )}
             </MapButton>
           )}
+          <MapButton
+            label={showHazards ? 'Скрыть опасности' : 'Показать опасности'}
+            onClick={toggleHazards}
+          >
+            <TriangleAlert
+              size={18}
+              strokeWidth={1.75}
+              className={showHazards ? 'text-[#c98a12]' : ''}
+              aria-hidden
+            />
+          </MapButton>
           <MapButton label="Показать, где я" onClick={() => useMapStore.getState().recenter()}>
             <LocateFixed size={18} strokeWidth={1.75} aria-hidden />
           </MapButton>
