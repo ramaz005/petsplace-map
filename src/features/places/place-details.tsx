@@ -113,7 +113,9 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
           <span aria-hidden className="text-line">
             •
           </span>
-          <span className={status.isOpen ? 'font-medium text-brand-text' : ''}>{status.label}</span>
+          <span className={status.isOpen || place.event ? 'font-medium text-brand-text' : ''}>
+            {place.event?.dateLabel ?? status.label}
+          </span>
         </p>
       </header>
 
@@ -161,7 +163,9 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
           <span className="nums block text-ink-3">{formatDistance(distance)} от вас</span>
         </InfoRow>
         <InfoRow icon={<Clock size={17} strokeWidth={1.75} aria-hidden />} label="Часы работы">
-          {formatHours(place.hours)}
+          {place.event
+            ? formatHours(place.hours).replace('Ежедневно ', '')
+            : formatHours(place.hours)}
           {place.phone && <span className="nums block text-ink-3">{place.phone}</span>}
         </InfoRow>
         <InfoRow icon={<BadgeCheck size={17} strokeWidth={1.75} aria-hidden />} label="Проверка">
@@ -171,6 +175,7 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
 
       <div className="mt-4 flex flex-col gap-3">
         <PetFitBlock place={place} fits={fit.fits} reason={fit.reason} />
+        {place.event && <EventBlock place={place} />}
         {place.partner && <PartnerTicket place={place} />}
         {place.category === 'clinic' && <ClinicBlock place={place} />}
         {place.park && <ParkBlock place={place} />}
@@ -388,6 +393,42 @@ const AVATAR_TONES = [
   'oklch(90% 0.04 30)',
 ]
 
+const ZONE_LABEL: Record<NonNullable<Place['park']>['zone'], string> = {
+  all: 'Для собак любого размера',
+  small: 'Для мелких пород',
+  large: 'Для крупных собак',
+  split: 'Зоны для мелких и крупных',
+}
+
+function EventBlock({ place }: { place: Place }) {
+  if (!place.event) return null
+  const { program, registrationUrl } = place.event
+  return (
+    <section className="rounded-lg p-4 ring-1 ring-line">
+      <h3 className="text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">
+        Программа
+      </h3>
+      <ul className="mt-2 flex flex-col gap-1.5 text-[14px] leading-snug">
+        {program.map((item) => (
+          <li key={item} className="flex gap-2">
+            <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-[var(--color-cat-event)]" />
+            {item}
+          </li>
+        ))}
+      </ul>
+      <a
+        href={registrationUrl}
+        target="_blank"
+        rel="noreferrer"
+        className="press mt-3.5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-ink text-[15px] font-semibold text-surface"
+      >
+        <CalendarCheck size={17} strokeWidth={1.75} aria-hidden />
+        Зарегистрироваться
+      </a>
+    </section>
+  )
+}
+
 function ParkBlock({ place }: { place: Place }) {
   const pet = useActivePet()
   const checkedIn = useMapStore((s) => s.checkins.includes(place.id))
@@ -427,6 +468,8 @@ function ParkBlock({ place }: { place: Place }) {
         <Badge>{place.park.fenced ? 'Огорожена' : 'Без ограждения'}</Badge>
         <Badge>{place.park.offLeash ? 'Можно без поводка' : 'Только на поводке'}</Badge>
         {place.park.agility && <Badge>Снаряды аджилити</Badge>}
+        <Badge>{ZONE_LABEL[place.park.zone]}</Badge>
+        {place.park.lit && <Badge>Освещена вечером</Badge>}
       </div>
       {pet.kind === 'dog' && (
         <button

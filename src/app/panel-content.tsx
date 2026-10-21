@@ -6,6 +6,7 @@ import { ReportLostDialog } from '@/features/lost/report-lost-dialog'
 import { CategoryChips, SearchField, ToggleChips } from '@/features/places/filters-bar'
 import { PlaceDetails } from '@/features/places/place-details'
 import { PlaceList } from '@/features/places/place-list'
+import { Recommendations } from '@/features/recommend/recommendations'
 import { ReminderCard } from '@/features/reminder/reminder-card'
 import { SeasonTip } from '@/features/reminder/season-tip'
 import type { CategoryFilter, PlaceResult } from '@/lib/filters'
@@ -23,6 +24,7 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
   const selectedId = useMapStore((s) => s.selectedId)
   const selectedLostId = useMapStore((s) => s.selectedLostId)
   const openDialog = useMapStore((s) => s.openDialog)
+  const mode = useMapStore((s) => s.mode)
   const selectedPlace = PLACES.find((p) => p.id === selectedId)
   const selectedLost = LOST_PETS.find((p) => p.id === selectedLostId)
 
@@ -33,6 +35,7 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
     <div className="flex flex-col gap-4">
       <ReminderCard />
       <SeasonTip />
+      {mode === 'browse' && <Recommendations />}
       {variant === 'desktop' && (
         <div className="mt-1 flex flex-col gap-3">
           <SearchField />

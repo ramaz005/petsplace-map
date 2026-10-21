@@ -87,7 +87,7 @@ export function ReminderCard() {
         <span className="text-right text-[12px] leading-tight text-white/60">
           У партнёров
           <br />
-          скидки до 15 %
+          скидки до 15&nbsp;%
         </span>
       </div>
     </section>

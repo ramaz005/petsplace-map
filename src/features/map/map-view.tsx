@@ -138,9 +138,12 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     }
   }, [])
 
-  // 2. Тема: перерисовываем подложку, маркеры остаются на месте
+  // 2. Тема: перерисовываем подложку, маркеры остаются на месте.
+  // Стиль, с которым карта создана, не ставим повторно: иначе тайлы грузятся дважды
+  const appliedThemeRef = useRef(useMapStore.getState().theme)
   useEffect(() => {
-    if (!map) return
+    if (!map || appliedThemeRef.current === theme) return
+    appliedThemeRef.current = theme
     map.setStyle(createMapStyle(theme))
   }, [map, theme])
 
@@ -224,8 +227,9 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   }, [map, recenterTick, padLeft, padTop, padBottom])
 
   // 7. Режим «к прививке»: показываем ближайшие клиники и пользователя целиком
+  // На телефоне видимая часть карты над шторкой маленькая: показываем две ближайшие клиники
   const topResultIds = results
-    .slice(0, 4)
+    .slice(0, isDesktop ? 4 : 2)
     .map((r) => r.place.id)
     .join(',')
   useEffect(() => {
@@ -236,14 +240,17 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       const place = PLACES.find((p) => p.id === id)
       if (place) bounds.extend([place.lon, place.lat])
     }
+    // Отступы fitBounds добавляются к padding карты, где уже учтены панель, шапка и шторка.
+    // Ставим padding сразу: анимация из эффекта 3 могла не успеть доехать до новой высоты шторки
+    map.setPadding({ left: padLeft, right: 0, top: padTop, bottom: padBottom })
     map.fitBounds(bounds, {
       padding: isDesktop
         ? { top: 120, bottom: 110, left: 90, right: 130 }
-        : { top: topInset + 70, bottom: bottomInset + 40, left: 40, right: 60 },
+        : { top: 60, bottom: 40, left: 40, right: 64 },
       maxZoom: 15.6,
       duration: 750,
     })
-  }, [map, mode, topResultIds, topInset, bottomInset, isDesktop])
+  }, [map, mode, topResultIds, padLeft, padTop, padBottom, isDesktop])
 
   const visibleIds = new Set(results.map((r) => r.place.id))
 

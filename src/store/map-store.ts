@@ -56,6 +56,26 @@ interface MapState {
 
 let toastSeq = 0
 
+const FAVORITES_KEY = 'petsplace:favorites'
+
+/** Избранное переживает перезагрузку: на нём строятся советы. Хранилище может быть недоступно */
+function loadFavorites(): string[] {
+  try {
+    const raw: unknown = JSON.parse(window.localStorage.getItem(FAVORITES_KEY) ?? '[]')
+    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function saveFavorites(ids: string[]): void {
+  try {
+    window.localStorage.setItem(FAVORITES_KEY, JSON.stringify(ids))
+  } catch {
+    /* приватный режим или запрет хранилища: избранное живёт до перезагрузки */
+  }
+}
+
 /** Тема по умолчанию: из ?theme= в ссылке (удобно для показа), иначе из настроек системы */
 function initialTheme(): Theme {
   if (typeof window === 'undefined') return 'light'
@@ -75,7 +95,7 @@ export const useMapStore = create<MapState>()((set) => ({
   sheet: 'peek',
   dialog: null,
   checkins: [],
-  favorites: [],
+  favorites: typeof window === 'undefined' ? [] : loadFavorites(),
   toasts: [],
   recenterTick: 0,
   theme: initialTheme(),
@@ -111,11 +131,13 @@ export const useMapStore = create<MapState>()((set) => ({
         : [...s.checkins, placeId],
     })),
   toggleFavorite: (placeId) =>
-    set((s) => ({
-      favorites: s.favorites.includes(placeId)
+    set((s) => {
+      const favorites = s.favorites.includes(placeId)
         ? s.favorites.filter((id) => id !== placeId)
-        : [...s.favorites, placeId],
-    })),
+        : [...s.favorites, placeId]
+      saveFavorites(favorites)
+      return { favorites }
+    }),
   pushToast: (toast) => set((s) => ({ toasts: [...s.toasts, { ...toast, id: ++toastSeq }] })),
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   recenter: () => set((s) => ({ recenterTick: s.recenterTick + 1 })),

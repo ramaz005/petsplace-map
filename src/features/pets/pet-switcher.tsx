@@ -57,8 +57,8 @@ export function PetSwitcher({ compact = false }: { compact?: boolean }) {
         {!compact && (
           <span className="leading-tight">
             <span className="block text-[14px] font-semibold">{pet.name}</span>
-            <span className="nums block text-[12px] text-ink-3">
-              {pet.breed}, {pet.weightKg} кг
+            <span className="nums block text-[12px] whitespace-nowrap text-ink-3">
+              {pet.breed}, {pet.weightKg}&nbsp;кг
             </span>
           </span>
         )}
@@ -93,7 +93,7 @@ export function PetSwitcher({ compact = false }: { compact?: boolean }) {
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block text-[15px] font-semibold">{item.name}</span>
                   <span className="nums mt-0.5 block text-[12px] text-ink-3">
-                    {item.breed} · {item.ageLabel} · {item.weightKg} кг
+                    {item.breed} · {item.ageLabel} · {item.weightKg}&nbsp;кг
                   </span>
                 </span>
                 {active && (

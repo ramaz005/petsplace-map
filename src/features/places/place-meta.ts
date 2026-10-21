@@ -1,4 +1,11 @@
-import { CafeIcon, ClinicIcon, ParkIcon, ShopIcon, type PPIcon } from '@/components/icons/pp-icons'
+import {
+  CafeIcon,
+  ClinicIcon,
+  EventIcon,
+  ParkIcon,
+  ShopIcon,
+  type PPIcon,
+} from '@/components/icons/pp-icons'
 import type { PetRules, PlaceCategory, PlaceSubtype } from '@/data/types'
 
 interface CategoryMeta {
@@ -35,6 +42,12 @@ export const CATEGORY_META: Record<PlaceCategory, CategoryMeta> = {
     tint: 'color-mix(in oklab, var(--color-cat-shop) 12%, var(--color-surface))',
     icon: ShopIcon,
   },
+  event: {
+    label: 'События',
+    color: 'var(--color-cat-event)',
+    tint: 'color-mix(in oklab, var(--color-cat-event) 12%, var(--color-surface))',
+    icon: EventIcon,
+  },
 }
 
 export const SUBTYPE_LABEL: Record<PlaceSubtype, string> = {
@@ -46,6 +59,7 @@ export const SUBTYPE_LABEL: Record<PlaceSubtype, string> = {
   park: 'Зона выгула',
   'dog-park': 'Площадка для собак',
   'pet-shop': 'Зоомагазин',
+  exhibition: 'Выставка',
 }
 
 export const ACCESS_LABEL: Record<PetRules['access'], string> = {

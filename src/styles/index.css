@@ -43,6 +43,7 @@
   --color-cat-petfriendly: oklch(56% 0.13 142);
   --color-cat-park: oklch(63% 0.12 78);
   --color-cat-shop: oklch(54% 0.14 300);
+  --color-cat-event: oklch(57% 0.11 195);
 
   /* Радиусы: 10 / 16 / 24 / 28 / круг */
   --radius-sm: 10px;
@@ -386,6 +387,9 @@
     box-shadow:
       0 0 0 2px var(--pin-ring),
       0 2px 6px oklch(25% 0.03 90 / 0.35);
+  }
+  .zoom-far .lost-pin {
+    scale: 0.7;
   }
   .zoom-far .pin[data-selected='true'] {
     transform: scale(1.4);

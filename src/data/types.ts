@@ -1,9 +1,17 @@
 // Модель данных карты. В проде эти же поля приходят из таблицы мест (вкладка «Места»).
 
-export type PlaceCategory = 'clinic' | 'petfriendly' | 'park' | 'shop'
+export type PlaceCategory = 'clinic' | 'petfriendly' | 'park' | 'shop' | 'event'
 
 export type PlaceSubtype =
-  'clinic' | 'cafe' | 'restaurant' | 'store' | 'hotel' | 'park' | 'dog-park' | 'pet-shop'
+  | 'clinic'
+  | 'cafe'
+  | 'restaurant'
+  | 'store'
+  | 'hotel'
+  | 'park'
+  | 'dog-park'
+  | 'pet-shop'
+  | 'exhibition'
 
 /** Часы работы: минуты от полуночи по Москве. close может быть 1440 (до 24:00). */
 export type OpeningHours = { kind: 'always' } | { kind: 'daily'; open: number; close: number }
@@ -32,6 +40,18 @@ export interface ParkInfo {
   agility: boolean
   /** Сколько собак сейчас на площадке по чек-инам */
   dogsNow: number
+  /** Для кого зона: от неё зависят советы по размеру собаки */
+  zone: 'all' | 'small' | 'large' | 'split'
+  /** Освещение вечером */
+  lit: boolean
+}
+
+/** Событие на карте: выставка, фестиваль. Часы работы — только в дни события */
+export interface EventInfo {
+  dateLabel: string
+  ticket: string
+  program: string[]
+  registrationUrl: string
 }
 
 export interface Place {
@@ -48,6 +68,7 @@ export interface Place {
   reviews?: number
   petRules?: PetRules
   partner?: PartnerOffer
+  event?: EventInfo
   park?: ParkInfo
   services?: string[]
   /** Дата последней проверки модератором, ISO */
@@ -69,6 +90,9 @@ export interface Pet {
   ageLabel: string
   nextVaccine: { title: string; inDays: number }
   nextTreatment: { title: string; inDays: number }
+  /** Профиль породы для советов: размер и сколько нужно двигаться */
+  size: 'small' | 'medium' | 'large'
+  energy: 'low' | 'medium' | 'high'
 }
 
 export interface LostPet {

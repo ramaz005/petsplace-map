@@ -40,8 +40,8 @@ export function PlacePin({ place, selected, hovered, dimmed, onSelect, onHover }
         aria-label={`${place.name}. ${meta.label}${place.partner ? '. Партнёр PetsPlace' : ''}`}
         aria-pressed={selected}
         onClick={onSelect}
-        onMouseEnter={() => onHover(true)}
-        onMouseLeave={() => onHover(false)}
+        onPointerEnter={(event) => event.pointerType === 'mouse' && onHover(true)}
+        onPointerLeave={() => onHover(false)}
         onFocus={() => onHover(true)}
         onBlur={() => onHover(false)}
       >
@@ -74,7 +74,7 @@ export function LostPin({ pet, selected, onSelect }: LostPinProps) {
       onClick={onSelect}
       aria-label={`Ищут питомца: ${pet.name}, ${pet.hoursAgo} ч назад`}
       aria-pressed={selected}
-      className="relative grid size-11 place-items-center"
+      className="lost-pin relative grid size-11 place-items-center"
     >
       <span className="absolute inset-1 animate-pulse-ring rounded-full bg-sos/45" aria-hidden />
       <span

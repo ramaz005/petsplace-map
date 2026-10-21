@@ -85,7 +85,8 @@ export function filterPlaces(
     if (filters.category !== 'all' && place.category !== filters.category) continue
     if (!matchesQuery(place, filters.query)) continue
     if (filters.partnersOnly && !place.partner) continue
-    const isOpen = isOpenAt(place.hours, ctx.minutes)
+    // У события часы действуют только в дни проведения: в будни «Открыто сейчас» его не показывает
+    const isOpen = !place.event && isOpenAt(place.hours, ctx.minutes)
     if (filters.openNow && !isOpen) continue
     const fit = petFit(place, ctx.pet)
     if (filters.fitsPet && !fit.fits) continue
@@ -112,6 +113,7 @@ export function countByCategory(
     petfriendly: 0,
     park: 0,
     shop: 0,
+    event: 0,
   }
   for (const { place } of filterPlaces(places, { ...filters, category: 'all' }, ctx)) {
     counts.all += 1

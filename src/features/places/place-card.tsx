@@ -1,4 +1,4 @@
-import { CircleAlert, Star, TicketPercent, Users } from 'lucide-react'
+import { CalendarDays, CircleAlert, Star, TicketPercent, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { PlaceResult } from '@/lib/filters'
 import { formatDistance, walkingMinutes } from '@/lib/geo'
@@ -25,6 +25,9 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
   const status = openStatus(place.hours, minutes)
   const dogsNow = place.park ? place.park.dogsNow + (checkedIn ? 1 : 0) : 0
   const showSubtype = place.category === 'petfriendly' || place.category === 'park'
+  // У события вместо «открыто/закрыто» — даты проведения
+  const statusText = place.event?.dateLabel ?? status.label
+  const statusOk = place.event ? true : status.isOpen
 
   let note: { tone: string; icon: ReactNode; text: string } | null = null
   if (!fit.fits) {
@@ -32,6 +35,12 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
       tone: 'text-sos-text',
       icon: <CircleAlert size={14} strokeWidth={1.9} aria-hidden />,
       text: `Не для ${pet.nameGenitive}: ${fit.reason?.toLowerCase()}`,
+    }
+  } else if (place.event) {
+    note = {
+      tone: 'text-ink-2',
+      icon: <CalendarDays size={14} strokeWidth={1.9} aria-hidden />,
+      text: place.event.ticket,
     }
   } else if (place.partner) {
     note = {
@@ -58,8 +67,8 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
       <button
         type="button"
         onClick={() => select(place.id)}
-        onMouseEnter={() => hover(place.id)}
-        onMouseLeave={() => hover(null)}
+        onPointerEnter={(event) => event.pointerType === 'mouse' && hover(place.id)}
+        onPointerLeave={() => hover(null)}
         className={`flex w-full items-start gap-3.5 rounded-md px-3 py-3 text-left transition-colors duration-150 ${
           hovered ? 'bg-surface-2' : 'hover:bg-surface-2'
         }`}
@@ -87,7 +96,7 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
             {/* У клиник и зоомагазинов тип и так понятен по иконке */}
             {showSubtype && `${SUBTYPE_LABEL[place.subtype]} · `}
             {formatDistance(distance)} ·{' '}
-            <span className={status.isOpen ? 'text-brand-text' : ''}>{status.label}</span>
+            <span className={statusOk ? 'text-brand-text' : ''}>{statusText}</span>
           </span>
           {note && (
             <span

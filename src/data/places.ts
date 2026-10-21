@@ -218,7 +218,7 @@ export const PLACES: Place[] = [
     hours: daily(7, 23),
     rating: 4.8,
     reviews: 127,
-    park: { fenced: true, offLeash: true, agility: true, dogsNow: 4 },
+    park: { fenced: true, offLeash: true, agility: true, dogsNow: 4, zone: 'split', lit: true },
     verifiedAt: '2026-10-10',
   },
   {
@@ -232,7 +232,7 @@ export const PLACES: Place[] = [
     hours: always,
     rating: 4.7,
     reviews: 264,
-    park: { fenced: true, offLeash: true, agility: true, dogsNow: 7 },
+    park: { fenced: true, offLeash: true, agility: true, dogsNow: 7, zone: 'large', lit: true },
     verifiedAt: '2026-10-13',
   },
   {
@@ -246,7 +246,7 @@ export const PLACES: Place[] = [
     hours: always,
     rating: 4.3,
     reviews: 38,
-    park: { fenced: true, offLeash: true, agility: false, dogsNow: 2 },
+    park: { fenced: true, offLeash: true, agility: false, dogsNow: 2, zone: 'all', lit: true },
     verifiedAt: '2026-10-01',
   },
   {
@@ -260,8 +260,61 @@ export const PLACES: Place[] = [
     hours: always,
     rating: 4.2,
     reviews: 22,
-    park: { fenced: false, offLeash: false, agility: false, dogsNow: 1 },
+    park: { fenced: false, offLeash: false, agility: false, dogsNow: 1, zone: 'all', lit: false },
     verifiedAt: '2026-09-20',
+  },
+
+  {
+    id: 'park-small-argunovskaya',
+    name: 'Площадка для мелких пород у Аргуновской',
+    category: 'park',
+    subtype: 'dog-park',
+    lat: 55.81365,
+    lon: 37.61909,
+    address: 'Аргуновская ул., сквер',
+    hours: always,
+    rating: 4.6,
+    reviews: 41,
+    park: { fenced: true, offLeash: true, agility: false, dogsNow: 3, zone: 'small', lit: true },
+    verifiedAt: '2026-10-16',
+  },
+  {
+    id: 'park-agility-telecenter',
+    name: 'Аджилити-парк у телецентра',
+    category: 'park',
+    subtype: 'dog-park',
+    lat: 55.8165,
+    lon: 37.6087,
+    address: 'пр-д Дубовой Рощи, сквер',
+    hours: daily(7, 23),
+    rating: 4.9,
+    reviews: 173,
+    park: { fenced: true, offLeash: true, agility: true, dogsNow: 5, zone: 'split', lit: true },
+    verifiedAt: '2026-10-18',
+  },
+
+  // События
+  {
+    id: 'event-expo',
+    name: 'Выставка собак «Лапы Останкино»',
+    category: 'event',
+    subtype: 'exhibition',
+    lat: 55.8209,
+    lon: 37.6125,
+    address: 'Сквер у телецентра, ул. Академика Королёва',
+    hours: daily(10, 18),
+    petRules: { pets: 'dogs', access: 'inside', waterBowl: true },
+    event: {
+      dateLabel: '24–25 октября, сб–вс',
+      ticket: 'Вход свободный, для участия в ринге — регистрация',
+      program: [
+        '12:00 — ринг пород',
+        '14:00 — конкурс послушания',
+        'Весь день — ветеринар на месте, чипирование со скидкой',
+      ],
+      registrationUrl: 'https://example.com/expo?utm_source=petsplace&utm_medium=map',
+    },
+    verifiedAt: '2026-10-19',
   },
 
   // Зоомагазины
@@ -313,6 +366,8 @@ export const PETS: Pet[] = [
     ageLabel: '3 года',
     nextVaccine: { title: 'Комплексная вакцинация', inDays: 3 },
     nextTreatment: { title: 'Обработка от клещей', inDays: 12 },
+    size: 'large',
+    energy: 'high',
   },
   {
     id: 'musya',
@@ -326,6 +381,8 @@ export const PETS: Pet[] = [
     ageLabel: '5 лет',
     nextVaccine: { title: 'Прививка от бешенства', inDays: 21 },
     nextTreatment: { title: 'Обработка от паразитов', inDays: 5 },
+    size: 'small',
+    energy: 'low',
   },
 ]
 
