@@ -7,6 +7,7 @@ import { useActivePet, useMapStore } from '@/store/map-store'
 export function usePlaceResults() {
   const filters = useMapStore((s) => s.filters)
   const mode = useMapStore((s) => s.mode)
+  const favorites = useMapStore((s) => s.favorites)
   const pet = useActivePet()
   const minutes = useMoscowMinutes()
 
@@ -15,6 +16,7 @@ export function usePlaceResults() {
     minutes,
     origin: DEMO_USER_LOCATION,
     partnersFirst: mode === 'vaccine',
+    favorites,
   }
 
   return {

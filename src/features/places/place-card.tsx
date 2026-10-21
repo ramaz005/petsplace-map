@@ -1,4 +1,4 @@
-import { CalendarDays, CircleAlert, Star, TicketPercent, Users } from 'lucide-react'
+import { CalendarDays, CircleAlert, Heart, Star, TicketPercent, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { PlaceResult } from '@/lib/filters'
 import { formatDistance, walkingMinutes } from '@/lib/geo'
@@ -20,6 +20,7 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
   const hover = useMapStore((s) => s.hover)
   const hovered = useMapStore((s) => s.hoveredId === place.id)
   const checkedIn = useMapStore((s) => s.checkins.includes(place.id))
+  const isFavorite = useMapStore((s) => s.favorites.includes(place.id))
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
   const status = openStatus(place.hours, minutes)
@@ -82,6 +83,15 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[15px] leading-snug font-semibold">{place.name}</span>
+            {isFavorite && (
+              <Heart
+                size={13}
+                strokeWidth={0}
+                fill="currentColor"
+                className="shrink-0 text-sos"
+                aria-label="В избранном"
+              />
+            )}
             {place.partner && (
               <Star
                 size={13}

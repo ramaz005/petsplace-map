@@ -1,4 +1,4 @@
-import { Check, Search, X } from 'lucide-react'
+import { Check, Heart, Search, X } from 'lucide-react'
 import { Chip } from '@/components/ui/chip'
 import type { CategoryFilter } from '@/lib/filters'
 import { useActivePet, useMapStore } from '@/store/map-store'
@@ -100,6 +100,7 @@ const checkIcon = (on: boolean) =>
 
 export function ToggleChips() {
   const pet = useActivePet()
+  const favoritesCount = useMapStore((s) => s.favorites.length)
   const filters = useMapStore((s) => s.filters)
   const setFilter = useMapStore((s) => s.setFilter)
   return (
@@ -108,6 +109,18 @@ export function ToggleChips() {
       aria-label="Фильтры"
       className="no-scrollbar fade-x -mx-5 flex gap-1.5 overflow-x-auto px-5"
     >
+      <Chip
+        pressed={filters.favoritesOnly}
+        onClick={() => setFilter('favoritesOnly', !filters.favoritesOnly)}
+        count={favoritesCount}
+        icon={
+          checkIcon(filters.favoritesOnly) ?? (
+            <Heart size={13} strokeWidth={2} className="text-sos" aria-hidden />
+          )
+        }
+      >
+        Избранное
+      </Chip>
       <Chip
         pressed={filters.fitsPet}
         onClick={() => setFilter('fitsPet', !filters.fitsPet)}

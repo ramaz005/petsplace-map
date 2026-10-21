@@ -11,6 +11,7 @@ export interface PlaceFilters {
   openNow: boolean
   partnersOnly: boolean
   fitsPet: boolean
+  favoritesOnly: boolean
 }
 
 export const DEFAULT_FILTERS: PlaceFilters = {
@@ -19,6 +20,7 @@ export const DEFAULT_FILTERS: PlaceFilters = {
   openNow: false,
   partnersOnly: false,
   fitsPet: false,
+  favoritesOnly: false,
 }
 
 export interface PetFit {
@@ -58,6 +60,8 @@ export interface FilterContext {
   origin: LngLat
   /** Режим «к прививке»: партнёры выше остальных */
   partnersFirst: boolean
+  /** id мест в избранном пользователя */
+  favorites?: readonly string[]
 }
 
 export interface PlaceResult {
@@ -77,6 +81,7 @@ export function filterPlaces(
     if (filters.category !== 'all' && place.category !== filters.category) continue
     if (!matchesQuery(place, filters.query)) continue
     if (filters.partnersOnly && !place.partner) continue
+    if (filters.favoritesOnly && !ctx.favorites?.includes(place.id)) continue
     // У события часы действуют только в дни проведения: в будни «Открыто сейчас» его не показывает
     const isOpen = !place.event && isOpenAt(place.hours, ctx.minutes)
     if (filters.openNow && !isOpen) continue

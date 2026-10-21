@@ -84,6 +84,21 @@ describe('filterPlaces', () => {
   })
 })
 
+describe('избранное', () => {
+  it('«Избранное» оставляет только сохранённые места', () => {
+    const results = filterPlaces(
+      PLACES,
+      { ...DEFAULT_FILTERS, favoritesOnly: true },
+      ctx({ favorites: ['pf-miska', 'clinic-drug'] }),
+    )
+    expect(results.map((r) => r.place.id).sort()).toEqual(['clinic-drug', 'pf-miska'])
+  })
+
+  it('без сохранённых мест список пуст', () => {
+    expect(filterPlaces(PLACES, { ...DEFAULT_FILTERS, favoritesOnly: true }, ctx())).toEqual([])
+  })
+})
+
 describe('nearestAlwaysOpenClinic', () => {
   it('находит круглосуточную клинику', () => {
     expect(nearestAlwaysOpenClinic(PLACES, DEMO_USER_LOCATION)?.id).toBe('clinic-24')
