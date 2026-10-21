@@ -7,6 +7,11 @@ const ALERT_SVG =
 /**
  * Метки опасностей и остановок прогулки — обычные DOM-элементы, а не React:
  * их число меняется на лету, а портал для каждой новой метки сложнее и не нужен.
+ *
+ * Корень метки — пустая обёртка без своих transform/rotate/scale: MapLibre ставит
+ * на корень transform: translate(...), а отдельные свойства rotate и scale
+ * применяются поверх него и поворачивают само смещение. Из-за этого метки
+ * «уплывали» по карте при зуме. Всё оформление живёт на внутреннем элементе.
  */
 export function createHazardElement(hazard: Hazard, selected: boolean, onSelect: () => void) {
   const meta = HAZARD_META[hazard.kind]
@@ -22,7 +27,9 @@ export function createHazardElement(hazard: Hazard, selected: boolean, onSelect:
     event.stopPropagation()
     onSelect()
   })
-  return button
+  const root = document.createElement('div')
+  root.append(button)
+  return root
 }
 
 export function createWalkStopElement(index: number, name: string) {

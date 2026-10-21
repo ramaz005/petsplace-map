@@ -249,7 +249,12 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   useEffect(() => {
     if (!map || !walk) return
     const markers = walk.plan.stops.map((stop, index) =>
-      new Marker({ element: createWalkStopElement(index + 1, stop.name), anchor: 'center' })
+      // Сдвиг через offset, а не CSS translate: так MapLibre учитывает его в позиции
+      new Marker({
+        element: createWalkStopElement(index + 1, stop.name),
+        anchor: 'center',
+        offset: [16, -42],
+      })
         .setLngLat([stop.lon, stop.lat])
         .addTo(map),
     )
