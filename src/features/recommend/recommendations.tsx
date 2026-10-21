@@ -32,7 +32,7 @@ export function Recommendations() {
           )}
         </span>
       </div>
-      <ul className="no-scrollbar fade-x -mx-5 mt-2.5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+      <ul className="no-scrollbar fade-x -mx-5 mt-2.5 flex snap-x scroll-px-5 gap-2.5 overflow-x-auto px-5 pb-1">
         {recs.map(({ place, reason, distance }) => {
           const meta = CATEGORY_META[place.category]
           return (

@@ -44,7 +44,7 @@ export function HazardAlert() {
           <TriangleAlert size={15} strokeWidth={2.2} className="-rotate-45" aria-hidden />
         </span>
         <span className="min-w-0 flex-1 leading-snug">
-          <span className="block truncate text-[14px] font-semibold text-sos-text">
+          <span className="line-clamp-2 text-[14px] font-semibold text-sos-text">
             Рядом: {meta.label.toLowerCase()}
           </span>
           <span className="nums block truncate text-[12px] text-ink-2">

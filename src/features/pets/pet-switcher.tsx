@@ -18,7 +18,14 @@ function PetAvatar({ pet, size = 32 }: { pet: Pet; size?: number }) {
 }
 
 /** Питомцы из профиля PetsPlace: от выбора зависят фильтр «Подходит» и напоминания */
-export function PetSwitcher({ compact = false }: { compact?: boolean }) {
+interface PetSwitcherProps {
+  /** Только аватар: шапка на телефоне */
+  compact?: boolean
+  /** Порода и вес под именем; в узкой шапке десктопа их видно в выпадающем меню */
+  showMeta?: boolean
+}
+
+export function PetSwitcher({ compact = false, showMeta = true }: PetSwitcherProps) {
   const pet = useActivePet()
   const setPet = useMapStore((s) => s.setPet)
   const [open, setOpen] = useState(false)
@@ -57,9 +64,11 @@ export function PetSwitcher({ compact = false }: { compact?: boolean }) {
         {!compact && (
           <span className="leading-tight">
             <span className="block text-[14px] font-semibold">{pet.name}</span>
-            <span className="nums block text-[12px] whitespace-nowrap text-ink-3">
-              {pet.breed}, {pet.weightKg}&nbsp;кг
-            </span>
+            {showMeta && (
+              <span className="nums block text-[12px] whitespace-nowrap text-ink-3">
+                {pet.breed}, {pet.weightKg}&nbsp;кг
+              </span>
+            )}
           </span>
         )}
         <ChevronDown size={15} strokeWidth={1.75} className="text-ink-3" aria-hidden />

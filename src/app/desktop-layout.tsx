@@ -28,10 +28,10 @@ export function DesktopLayout() {
           collapsed ? 'pointer-events-none -translate-x-[calc(100%+24px)] opacity-0' : ''
         }`}
       >
-        <header className="flex items-center justify-between gap-2 px-5 pt-4 pb-3">
+        <header className="flex h-[68px] shrink-0 items-center gap-2 border-b border-line/70 pr-3 pl-5">
           <Logo />
-          <div className="flex items-center gap-1">
-            <PetSwitcher />
+          <div className="ml-auto flex items-center gap-0.5">
+            <PetSwitcher showMeta={false} />
             <button
               type="button"
               onClick={() => setCollapsed(true)}
@@ -43,7 +43,10 @@ export function DesktopLayout() {
             </button>
           </div>
         </header>
-        <div key={contentKey} className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-5">
+        <div
+          key={contentKey}
+          className="panel-scroll min-h-0 flex-1 overflow-y-auto pt-4 pr-3 pb-5 pl-5 [scrollbar-gutter:stable]"
+        >
           <PanelContent results={results} counts={counts} minutes={minutes} variant="desktop" />
         </div>
       </aside>
