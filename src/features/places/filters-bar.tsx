@@ -1,5 +1,4 @@
-import { Clock, LayoutGrid, Search, Star, X } from 'lucide-react'
-import { PawIcon } from '@/components/icons/pp-icons'
+import { Check, Search, X } from 'lucide-react'
 import { Chip } from '@/components/ui/chip'
 import type { CategoryFilter } from '@/lib/filters'
 import { useActivePet, useMapStore } from '@/store/map-store'
@@ -49,6 +48,13 @@ interface CategoryChipsProps {
   floating?: boolean
 }
 
+/** Метка категории — точка цвета пина: связывает чипс с картой без лишних иконок */
+function Dot({ color }: { color: string }) {
+  return (
+    <span className="size-[7px] shrink-0 rounded-full" style={{ background: color }} aria-hidden />
+  )
+}
+
 export function CategoryChips({ counts, floating = false }: CategoryChipsProps) {
   const category = useMapStore((s) => s.filters.category)
   const setFilter = useMapStore((s) => s.setFilter)
@@ -56,27 +62,17 @@ export function CategoryChips({ counts, floating = false }: CategoryChipsProps) 
     <div
       role="group"
       aria-label="Категории мест"
-      className={`no-scrollbar flex gap-2 overflow-x-auto ${floating ? '-mx-3 px-3 py-1' : 'fade-x -mx-5 px-5'}`}
+      className={`no-scrollbar flex gap-1.5 overflow-x-auto ${floating ? '-mx-3 px-3 py-1' : 'fade-x -mx-5 px-5'}`}
     >
       {CATEGORY_ORDER.map((key) => {
         const meta = key === 'all' ? null : CATEGORY_META[key]
-        const pressed = category === key
-        const icon = meta ? (
-          <meta.icon
-            size={17}
-            strokeWidth={1.9}
-            style={{ color: pressed ? undefined : meta.color }}
-          />
-        ) : (
-          <LayoutGrid size={16} strokeWidth={1.75} aria-hidden />
-        )
         return (
           <Chip
             key={key}
-            pressed={pressed}
+            pressed={category === key}
             onClick={() => setFilter('category', key)}
             count={counts[key]}
-            icon={icon}
+            icon={meta ? <Dot color={meta.color} /> : undefined}
             floating={floating}
           >
             {meta?.label ?? 'Все'}
@@ -87,6 +83,10 @@ export function CategoryChips({ counts, floating = false }: CategoryChipsProps) 
   )
 }
 
+/** Включённый фильтр отмечаем галочкой — так видно состояние без цветных иконок */
+const checkIcon = (on: boolean) =>
+  on ? <Check size={14} strokeWidth={2} aria-hidden /> : undefined
+
 export function ToggleChips() {
   const pet = useActivePet()
   const filters = useMapStore((s) => s.filters)
@@ -95,34 +95,26 @@ export function ToggleChips() {
     <div
       role="group"
       aria-label="Фильтры"
-      className="no-scrollbar fade-x -mx-5 flex gap-2 overflow-x-auto px-5"
+      className="no-scrollbar fade-x -mx-5 flex gap-1.5 overflow-x-auto px-5"
     >
       <Chip
         pressed={filters.fitsPet}
         onClick={() => setFilter('fitsPet', !filters.fitsPet)}
-        icon={<PawIcon size={16} strokeWidth={1.9} />}
+        icon={checkIcon(filters.fitsPet)}
       >
         Подходит {pet.nameDative}
       </Chip>
       <Chip
         pressed={filters.openNow}
         onClick={() => setFilter('openNow', !filters.openNow)}
-        icon={<Clock size={15} strokeWidth={1.75} aria-hidden />}
+        icon={checkIcon(filters.openNow)}
       >
-        Открыто
+        Открыто сейчас
       </Chip>
       <Chip
         pressed={filters.partnersOnly}
         onClick={() => setFilter('partnersOnly', !filters.partnersOnly)}
-        icon={
-          <Star
-            size={14}
-            strokeWidth={0}
-            fill="currentColor"
-            className={filters.partnersOnly ? '' : 'text-partner'}
-            aria-hidden
-          />
-        }
+        icon={checkIcon(filters.partnersOnly) ?? <Dot color="var(--color-partner)" />}
       >
         Партнёры
       </Chip>
