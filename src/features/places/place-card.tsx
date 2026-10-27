@@ -30,7 +30,8 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
   const statusText = place.event?.dateLabel ?? status.label
   const statusOk = place.event ? true : status.isOpen
 
-  let note: { tone: string; icon: ReactNode; text: string } | null = null
+  // suffix — пометка, которая не должна обрезаться вместе с длинным текстом
+  let note: { tone: string; icon: ReactNode; text: string; suffix?: string } | null = null
   if (!fit.fits) {
     note = {
       tone: 'text-sos-text',
@@ -48,6 +49,8 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
       tone: 'text-partner-text',
       icon: <TicketPercent size={14} strokeWidth={1.9} aria-hidden />,
       text: place.partner.title,
+      // Оффер в списке — тоже реклама, поэтому маркируем и здесь
+      suffix: 'реклама',
     }
   } else if (place.park) {
     note = {
@@ -114,6 +117,9 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
             >
               {note.icon}
               <span className="truncate">{note.text}</span>
+              {note.suffix && (
+                <span className="shrink-0 text-[11px] font-normal text-ink-3">{note.suffix}</span>
+              )}
             </span>
           )}
         </span>

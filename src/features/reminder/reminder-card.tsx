@@ -1,10 +1,17 @@
-import { ArrowRight, Star, Syringe, X } from 'lucide-react'
-import { DAYS, plural } from '@/lib/plural'
+import { ArrowRight, Syringe, X } from 'lucide-react'
+import { DEMO_USER_LOCATION, PLACES } from '@/data/places'
+import { countClinicsWithService, VACCINATION_SERVICE } from '@/lib/filters'
+import { CLINICS, DAYS, plural } from '@/lib/plural'
 import { useActivePet, useMapStore } from '@/store/map-store'
+
+/** Радиус для подсказки «сколько клиник рядом»: 2 км — около 25 минут пешком */
+const NEARBY_RADIUS_M = 2000
 
 /**
  * Связка календаря прививок и карты — главная фишка PetsPlace:
- * напоминание ведёт сразу к подходящим клиникам, партнёры первыми.
+ * напоминание ведёт сразу к клиникам, где прививают.
+ * В напоминании нет рекламы и скидок: напоминание — забота о питомце, а не баннер.
+ * Реклама здесь быстро приучает пользователя игнорировать уведомления.
  */
 export function ReminderCard() {
   const pet = useActivePet()
@@ -12,6 +19,12 @@ export function ReminderCard() {
   const startVaccineMode = useMapStore((s) => s.startVaccineMode)
   const exitVaccineMode = useMapStore((s) => s.exitVaccineMode)
   const { title, inDays } = pet.nextVaccine
+  const nearby = countClinicsWithService(
+    PLACES,
+    DEMO_USER_LOCATION,
+    VACCINATION_SERVICE,
+    NEARBY_RADIUS_M,
+  )
 
   if (mode === 'vaccine') {
     return (
@@ -28,15 +41,8 @@ export function ReminderCard() {
               Подбор клиники · {pet.name}
             </p>
             <p className="mt-1 text-[17px] leading-snug font-semibold text-balance">{title}</p>
-            <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-ink-2">
-              <Star
-                size={13}
-                className="shrink-0 text-partner"
-                fill="currentColor"
-                strokeWidth={0}
-                aria-hidden
-              />
-              Партнёры PetsPlace первыми, с их предложениями
+            <p className="mt-1.5 text-[13px] text-ink-2">
+              Только клиники, где делают прививки. Ближе — выше, место в списке не продаётся
             </p>
           </div>
           <button
@@ -84,11 +90,13 @@ export function ReminderCard() {
           Клиники рядом
           <ArrowRight size={16} strokeWidth={2} aria-hidden />
         </button>
-        <span className="text-right text-[12px] leading-tight text-white/60">
-          У партнёров
-          <br />
-          скидки до 15&nbsp;%
-        </span>
+        {nearby > 0 && (
+          <span className="nums text-right text-[12px] leading-tight text-white/60">
+            {nearby} {plural(nearby, CLINICS)} с прививками
+            <br />
+            до {NEARBY_RADIUS_M / 1000}&nbsp;км от вас
+          </span>
+        )}
       </div>
     </section>
   )

@@ -41,10 +41,18 @@ export interface PetRules {
   waterBowl?: boolean
 }
 
+/**
+ * Оффер партнёра — это реклама: по закону о рекламе её маркируют словом «Реклама»,
+ * рекламодателем и токеном erid от оператора рекламных данных (ОРД)
+ */
 export interface PartnerOffer {
   title: string
   promoCode: string
   bookingUrl: string
+  /** Рекламодатель в маркировке. Нет — берём название места */
+  advertiser?: string
+  /** Токен ОРД. В демо его нет: выдаётся при регистрации креатива */
+  erid?: string
 }
 
 export interface ParkInfo {

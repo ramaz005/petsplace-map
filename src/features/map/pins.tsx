@@ -13,12 +13,15 @@ interface PlacePinProps {
   place: Place
   selected: boolean
   hovered: boolean
-  dimmed: boolean
   onSelect: () => void
   onHover: (hovered: boolean) => void
 }
 
-export function PlacePin({ place, selected, hovered, dimmed, onSelect, onHover }: PlacePinProps) {
+/**
+ * Пин места. Партнёр отличается только маленькой звездой — пин того же размера:
+ * видимость на карте не продаётся, отметка партнёра — это маркировка, а не реклама.
+ */
+export function PlacePin({ place, selected, hovered, onSelect, onHover }: PlacePinProps) {
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
   const minutes = walkingMinutes(distanceMeters(DEMO_USER_LOCATION, place))
@@ -36,7 +39,6 @@ export function PlacePin({ place, selected, hovered, dimmed, onSelect, onHover }
         style={{ '--pin-color': meta.color } as CSSProperties}
         data-selected={selected}
         data-hovered={hovered}
-        data-dimmed={dimmed}
         aria-label={`${place.name}. ${meta.label}${place.partner ? '. Партнёр PetsPlace' : ''}`}
         aria-pressed={selected}
         onClick={onSelect}

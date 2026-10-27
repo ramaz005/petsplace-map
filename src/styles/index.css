@@ -346,10 +346,6 @@
   .pin[data-selected='true'] {
     transform: scale(1.2);
   }
-  .pin[data-dimmed='true'] {
-    opacity: 0.42;
-    filter: saturate(0.5);
-  }
 
   /* Подпись над выбранным пином */
   .pin-label {

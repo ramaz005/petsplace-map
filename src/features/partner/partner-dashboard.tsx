@@ -7,33 +7,12 @@ import { petFit } from '@/lib/filters'
 import { distanceMeters } from '@/lib/geo'
 import { useMoscowMinutes } from '@/lib/use-moscow-minutes'
 import { useMapStore } from '@/store/map-store'
+import { NOT_FOR_SALE, plansFor } from './partner-plans'
 import { partnerStats } from './partner-stats'
 
 const PARTNERS = PLACES.filter((p) => p.partner)
 const nf = new Intl.NumberFormat('ru-RU')
 const df = new Intl.DateTimeFormat('ru-RU', { day: 'numeric' })
-
-/** Тарифы — пример для обсуждения с заказчиком, не прайс */
-const PLANS = [
-  {
-    id: 'base',
-    title: 'Партнёр',
-    price: '0 ₽',
-    perks: ['Пин со звездой', 'Промокод в карточке', 'Статистика'],
-  },
-  {
-    id: 'pin',
-    title: 'Выделенный пин',
-    price: '4 900 ₽/мес',
-    perks: ['Крупный пин и подпись', 'Выше в своей категории', 'Фото в карточке'],
-  },
-  {
-    id: 'top',
-    title: 'Топ подборки',
-    price: '9 900 ₽/мес',
-    perks: ['В «Советуем для…»', 'В напоминании о прививке', 'Пуш владельцам рядом'],
-  },
-] as const
 
 /** Кабинет партнёра: как клиника видит отдачу от карты и управляет предложением */
 export function PartnerDashboard() {
@@ -44,11 +23,17 @@ export function PartnerDashboard() {
   const place = PARTNERS.find((p) => p.id === placeId) ?? PARTNERS[0]
   const [title, setTitle] = useState(place?.partner?.title ?? '')
   const [code, setCode] = useState(place?.partner?.promoCode ?? '')
-  const [plan, setPlan] = useState<string>('base')
+  // Пусто — значит «тариф по умолчанию для этого типа заведения»
+  const [plan, setPlan] = useState<string>('')
   if (!place?.partner) return null
 
   const stats = partnerStats(place.id)
   const t = stats.totals
+  // Тарифы зависят от типа заведения: у клиники свои, у грумера свои.
+  // У партнёра с оффером по умолчанию платный тариф: оффер и промокод входят именно в него
+  const plans = plansFor(place.category)
+  const defaultPlan = plans[1]?.id ?? 'base'
+  const activePlan = plans.some((p) => p.id === plan) ? plan : defaultPlan
   const maxViews = Math.max(...stats.days.map((d) => d.views))
   const pet = PETS[0]
   const preview = {
@@ -221,19 +206,21 @@ export function PartnerDashboard() {
 
           <Card title="Продвижение">
             <div className="flex flex-col gap-2">
-              {PLANS.map((p) => (
+              {plans.map((p) => (
                 <button
                   key={p.id}
                   type="button"
-                  aria-pressed={plan === p.id}
+                  aria-pressed={activePlan === p.id}
                   onClick={() => setPlan(p.id)}
                   className={`press rounded-md p-3 text-left ring-1 transition-colors ${
-                    plan === p.id ? 'bg-brand-tint ring-brand/60' : 'ring-line hover:bg-surface-2'
+                    activePlan === p.id
+                      ? 'bg-brand-tint ring-brand/60'
+                      : 'ring-line hover:bg-surface-2'
                   }`}
                 >
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-[15px] font-semibold">
-                      {plan === p.id && (
+                      {activePlan === p.id && (
                         <Check
                           size={15}
                           strokeWidth={2.2}
@@ -263,7 +250,8 @@ export function PartnerDashboard() {
               Подключить
               <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
             </button>
-            <p className="mt-2 text-[11px] text-ink-3">Цены — пример для обсуждения</p>
+            <p className="mt-2 text-[12px] leading-snug text-ink-2">{NOT_FOR_SALE}</p>
+            <p className="mt-1 text-[11px] text-ink-3">Цены условные, для обсуждения</p>
           </Card>
         </div>
       </main>

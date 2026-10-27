@@ -90,9 +90,9 @@ export function recommendPlaces(
     if (!petFit(place, pet).fits) continue
     const signals = [...breedSignals(place, pet), ...favoriteSignals(place, favorites)]
     const distance = distanceMeters(origin, place)
-    // Близость и партнёрство — только добавки: главное, чтобы место подходило питомцу
-    const score =
-      signals.reduce((sum, s) => sum + s.weight, 0) - distance / 600 + (place.partner ? 0.3 : 0)
+    // Близость — только добавка: главное, чтобы место подходило питомцу.
+    // Партнёрство в счёт не входит: совет зависит от питомца, а не от договора с местом
+    const score = signals.reduce((sum, s) => sum + s.weight, 0) - distance / 600
     const top = signals.filter((s) => s.reason).sort((a, b) => b.weight - a.weight)[0]
     if (!top || top.weight <= 0) continue
     results.push({ place, score, reason: top.reason, distance })

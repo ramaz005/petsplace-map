@@ -15,3 +15,4 @@ export const DAYS = ['день', 'дня', 'дней'] as const
 export const DOGS = ['собака', 'собаки', 'собак'] as const
 export const REVIEWS = ['отзыв', 'отзыва', 'отзывов'] as const
 export const PLACES_WORD = ['место', 'места', 'мест'] as const
+export const CLINICS = ['клиника', 'клиники', 'клиник'] as const

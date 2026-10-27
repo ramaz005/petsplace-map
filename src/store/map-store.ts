@@ -4,9 +4,14 @@ import type { RouteLine } from '@/lib/route'
 import type { WalkPlan } from '@/lib/walk'
 import { PETS } from '@/data/places'
 import type { Hazard, Pet } from '@/data/types'
-import { DEFAULT_FILTERS, type PlaceFilters } from '@/lib/filters'
+import { DEFAULT_FILTERS, VACCINATION_SERVICE, type PlaceFilters } from '@/lib/filters'
 
-export type Mode = 'browse' | 'vaccine'
+/**
+ * browse — обычный просмотр;
+ * vaccine — подбор клиники из напоминания о прививке;
+ * urgent — срочная помощь (кнопка «24/7», отрава на прогулке): в карточке нет рекламы и промокодов
+ */
+export type Mode = 'browse' | 'vaccine' | 'urgent'
 /** hidden — шторка свёрнута до полоски, карта на весь экран */
 export type SheetState = 'hidden' | 'peek' | 'half' | 'full'
 export type DialogKind = 'add-place' | 'report-lost' | 'report-hazard' | null
@@ -57,6 +62,8 @@ interface MapState {
   resetFilters: () => void
   startVaccineMode: () => void
   exitVaccineMode: () => void
+  /** Открыть клинику в срочном режиме: без офферов, только адрес, часы, телефон */
+  openUrgent: (placeId: string) => void
   setPet: (petId: string) => void
   select: (id: string | null) => void
   hover: (id: string | null) => void
@@ -137,20 +144,48 @@ export const useMapStore = create<MapState>()((set) => ({
       ? 'partner'
       : 'map',
 
-  setFilter: (key, value) => set((s) => ({ filters: { ...s.filters, [key]: value } })),
+  // Ушли из клиник в другую категорию — подбор к прививке закончен: снимаем фильтр по услуге
+  setFilter: (key, value) =>
+    set((s) => {
+      const filters = { ...s.filters, [key]: value }
+      if (key === 'category' && s.mode === 'vaccine' && value !== 'clinic') {
+        return { filters: { ...filters, service: null }, mode: 'browse' }
+      }
+      return { filters }
+    }),
   resetFilters: () => set({ filters: DEFAULT_FILTERS, mode: 'browse' }),
+  // Подбор к прививке: только клиники, где прививают. Порядок — по расстоянию, партнёрство не влияет
   startVaccineMode: () =>
     set((s) => ({
       mode: 'vaccine',
-      filters: { ...DEFAULT_FILTERS, category: 'clinic', query: s.filters.query },
+      filters: {
+        ...DEFAULT_FILTERS,
+        category: 'clinic',
+        service: VACCINATION_SERVICE,
+        query: s.filters.query,
+      },
       selectedId: null,
       sheet: 'half',
     })),
   exitVaccineMode: () => set({ mode: 'browse', filters: DEFAULT_FILTERS }),
+  openUrgent: (placeId) =>
+    set((s) => ({
+      mode: 'urgent',
+      selectedId: placeId,
+      selectedLostId: null,
+      selectedHazardId: null,
+      hoveredId: null,
+      sheet: 'half',
+      panelCollapsed: false,
+      // Фильтры подбора к прививке в срочном сценарии не нужны
+      filters: s.mode === 'vaccine' ? DEFAULT_FILTERS : s.filters,
+    })),
   setPet: (petId) => set({ petId }),
-  // Наведение сбрасываем: строка списка исчезает раньше, чем успевает прийти mouseleave
+  // Наведение сбрасываем: строка списка исчезает раньше, чем успевает прийти mouseleave.
+  // Срочный режим живёт, пока открыта карточка: закрыли её — вернулись к обычному просмотру
   select: (id) =>
     set((s) => ({
+      mode: s.mode === 'urgent' ? 'browse' : s.mode,
       selectedId: id,
       selectedLostId: null,
       selectedHazardId: null,
@@ -161,6 +196,7 @@ export const useMapStore = create<MapState>()((set) => ({
   hover: (id) => set({ hoveredId: id }),
   selectLost: (id) =>
     set((s) => ({
+      mode: s.mode === 'urgent' ? 'browse' : s.mode,
       selectedLostId: id,
       selectedId: null,
       selectedHazardId: null,
@@ -169,6 +205,7 @@ export const useMapStore = create<MapState>()((set) => ({
     })),
   selectHazard: (id) =>
     set((s) => ({
+      mode: s.mode === 'urgent' ? 'browse' : s.mode,
       selectedHazardId: id,
       selectedId: null,
       selectedLostId: null,

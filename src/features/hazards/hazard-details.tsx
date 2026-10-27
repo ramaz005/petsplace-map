@@ -10,7 +10,7 @@ import { useMapStore } from '@/store/map-store'
 /** Карточка опасности: что случилось, как защитить питомца, подтвердить или снять отметку */
 export function HazardDetails({ hazard }: { hazard: Hazard }) {
   const selectHazard = useMapStore((s) => s.selectHazard)
-  const select = useMapStore((s) => s.select)
+  const openUrgent = useMapStore((s) => s.openUrgent)
   const vote = useMapStore((s) => s.hazardVotes[hazard.id])
   const voteHazard = useMapStore((s) => s.voteHazard)
   const pushToast = useMapStore((s) => s.pushToast)
@@ -99,7 +99,7 @@ export function HazardDetails({ hazard }: { hazard: Hazard }) {
         {hazard.kind === 'poison' && clinic && (
           <button
             type="button"
-            onClick={() => select(clinic.id)}
+            onClick={() => openUrgent(clinic.id)}
             className="press mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-sos px-4 text-[14px] font-semibold text-white"
           >
             <Ambulance size={17} strokeWidth={1.75} aria-hidden />

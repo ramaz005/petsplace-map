@@ -88,6 +88,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const panelCollapsed = useMapStore((s) => s.panelCollapsed)
   const recenterTick = useMapStore((s) => s.recenterTick)
   const select = useMapStore((s) => s.select)
+  const openUrgent = useMapStore((s) => s.openUrgent)
   const hover = useMapStore((s) => s.hover)
   const selectLost = useMapStore((s) => s.selectLost)
   const toggleLost = useMapStore((s) => s.toggleLost)
@@ -331,7 +332,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const focusNearestEmergency = () => {
     const clinic = nearestAlwaysOpenClinic(PLACES, DEMO_USER_LOCATION)
     if (!clinic) return
-    select(clinic.id)
+    openUrgent(clinic.id)
     pushToast({
       tone: 'info',
       title: `Круглосуточно: ${clinic.name}`,
@@ -380,7 +381,6 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
             place={place}
             selected={selectedId === place.id}
             hovered={hoveredId === place.id}
-            dimmed={mode === 'vaccine' && !place.partner && selectedId !== place.id}
             onSelect={() => select(place.id)}
             onHover={(isHovered) => hover(isHovered ? place.id : null)}
           />,

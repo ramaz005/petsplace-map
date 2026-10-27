@@ -5,6 +5,9 @@ import { isOpenAt } from './time'
 
 export type CategoryFilter = 'all' | PlaceCategory
 
+/** Услуга, по которой работает подбор клиник из напоминания о прививке */
+export const VACCINATION_SERVICE = 'Вакцинация'
+
 export interface PlaceFilters {
   category: CategoryFilter
   query: string
@@ -12,6 +15,8 @@ export interface PlaceFilters {
   partnersOnly: boolean
   fitsPet: boolean
   favoritesOnly: boolean
+  /** Только места с этой услугой. Пользователь не выбирает её сам: ставит режим «к прививке» */
+  service: string | null
 }
 
 export const DEFAULT_FILTERS: PlaceFilters = {
@@ -21,6 +26,7 @@ export const DEFAULT_FILTERS: PlaceFilters = {
   partnersOnly: false,
   fitsPet: false,
   favoritesOnly: false,
+  service: null,
 }
 
 export interface PetFit {
@@ -58,8 +64,6 @@ export interface FilterContext {
   /** Минуты от полуночи по Москве */
   minutes: number
   origin: LngLat
-  /** Режим «к прививке»: партнёры выше остальных */
-  partnersFirst: boolean
   /** id мест в избранном пользователя */
   favorites?: readonly string[]
 }
@@ -71,6 +75,16 @@ export interface PlaceResult {
   isOpen: boolean
 }
 
+/** Оказывает ли место нужную услугу */
+export function hasService(place: Place, service: string): boolean {
+  return place.services?.includes(service) ?? false
+}
+
+/**
+ * Фильтр и сортировка списка.
+ * Порядок — только по расстоянию: если позицию можно купить, пользователь перестаёт верить списку.
+ * Поэтому партнёрство не двигает место выше. Партнёр отличается отметкой и оффером в карточке.
+ */
 export function filterPlaces(
   places: readonly Place[],
   filters: PlaceFilters,
@@ -79,6 +93,7 @@ export function filterPlaces(
   const results: PlaceResult[] = []
   for (const place of places) {
     if (filters.category !== 'all' && place.category !== filters.category) continue
+    if (filters.service && !hasService(place, filters.service)) continue
     if (!matchesQuery(place, filters.query)) continue
     if (filters.partnersOnly && !place.partner) continue
     if (filters.favoritesOnly && !ctx.favorites?.includes(place.id)) continue
@@ -89,16 +104,14 @@ export function filterPlaces(
     if (filters.fitsPet && !fit.fits) continue
     results.push({ place, distance: distanceMeters(ctx.origin, place), fit, isOpen })
   }
-  return results.sort((a, b) => {
-    if (ctx.partnersFirst) {
-      const partnerDiff = Number(Boolean(b.place.partner)) - Number(Boolean(a.place.partner))
-      if (partnerDiff !== 0) return partnerDiff
-    }
-    return a.distance - b.distance
-  })
+  return results.sort((a, b) => a.distance - b.distance)
 }
 
-/** Сколько мест в каждой категории при остальных фильтрах — для счётчиков на чипсах */
+/**
+ * Сколько мест в каждой категории при остальных фильтрах — для счётчиков на чипсах.
+ * Фильтр по услуге действует только в текущей категории: переход в другую выключает подбор
+ * к прививке, поэтому чипс показывает то число, которое человек увидит после нажатия.
+ */
 export function countByCategory(
   places: readonly Place[],
   filters: PlaceFilters,
@@ -116,9 +129,16 @@ export function countByCategory(
     boarding: 0,
     training: 0,
   }
-  for (const { place } of filterPlaces(places, { ...filters, category: 'all' }, ctx)) {
+  for (const { place } of filterPlaces(
+    places,
+    { ...filters, category: 'all', service: null },
+    ctx,
+  )) {
     counts.all += 1
     counts[place.category] += 1
+  }
+  if (filters.service && filters.category !== 'all') {
+    counts[filters.category] = filterPlaces(places, filters, ctx).length
   }
   return counts
 }
@@ -131,4 +151,17 @@ export function nearestAlwaysOpenClinic(
   return places
     .filter((p) => p.category === 'clinic' && p.hours.kind === 'always')
     .sort((a, b) => distanceMeters(origin, a) - distanceMeters(origin, b))[0]
+}
+
+/** Сколько клиник с услугой в радиусе — нейтральная подсказка в напоминании, без рекламы */
+export function countClinicsWithService(
+  places: readonly Place[],
+  origin: LngLat,
+  service: string,
+  radiusM: number,
+): number {
+  return places.filter(
+    (p) =>
+      p.category === 'clinic' && hasService(p, service) && distanceMeters(origin, p) <= radiusM,
+  ).length
 }

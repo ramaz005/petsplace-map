@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_USER_LOCATION, PETS, PLACES } from '@/data/places'
-import type { Pet } from '@/data/types'
+import type { Pet, Place } from '@/data/types'
 import {
+  countByCategory,
+  countClinicsWithService,
   DEFAULT_FILTERS,
   filterPlaces,
   nearestAlwaysOpenClinic,
   petFit,
+  VACCINATION_SERVICE,
   type FilterContext,
 } from './filters'
 
@@ -17,11 +20,17 @@ const byId = (id: string) => {
   return place
 }
 
+/** Копия места без партнёрства — чтобы сравнить выдачу «с партнёрами» и «без» */
+const withoutPartner = (place: Place): Place => {
+  const copy = { ...place }
+  delete copy.partner
+  return copy
+}
+
 const ctx = (overrides: Partial<FilterContext> = {}): FilterContext => ({
   pet: bim,
   minutes: 12 * 60,
   origin: DEMO_USER_LOCATION,
-  partnersFirst: false,
   ...overrides,
 })
 
@@ -52,15 +61,25 @@ describe('filterPlaces', () => {
     expect(distances).toEqual([...distances].sort((a, b) => a - b))
   })
 
-  it('в режиме прививки ставит партнёров первыми', () => {
+  it('подбор к прививке: только клиники с вакцинацией, ближе — выше', () => {
     const results = filterPlaces(
       PLACES,
-      { ...DEFAULT_FILTERS, category: 'clinic' },
-      ctx({ partnersFirst: true }),
+      { ...DEFAULT_FILTERS, category: 'clinic', service: VACCINATION_SERVICE },
+      ctx(),
     )
-    const firstNonPartner = results.findIndex((r) => !r.place.partner)
-    const lastPartner = results.map((r) => Boolean(r.place.partner)).lastIndexOf(true)
-    expect(lastPartner).toBeLessThan(firstNonPartner)
+    expect(results.length).toBeGreaterThan(0)
+    expect(results.every((r) => r.place.services?.includes(VACCINATION_SERVICE))).toBe(true)
+    const distances = results.map((r) => r.distance)
+    expect(distances).toEqual([...distances].sort((a, b) => a - b))
+  })
+
+  it('партнёрство не меняет порядок: ближе — выше для всех', () => {
+    const filters = { ...DEFAULT_FILTERS, category: 'clinic' as const }
+    const withPartners = filterPlaces(PLACES, filters, ctx()).map((r) => r.place.id)
+    const withoutPartners = filterPlaces(PLACES.map(withoutPartner), filters, ctx()).map(
+      (r) => r.place.id,
+    )
+    expect(withPartners).toEqual(withoutPartners)
   })
 
   it('«Открыто сейчас» в 3 ночи оставляет только круглосуточные', () => {
@@ -102,5 +121,30 @@ describe('избранное', () => {
 describe('nearestAlwaysOpenClinic', () => {
   it('находит круглосуточную клинику', () => {
     expect(nearestAlwaysOpenClinic(PLACES, DEMO_USER_LOCATION)?.id).toBe('clinic-24')
+  })
+})
+
+describe('countByCategory при подборе к прививке', () => {
+  it('услуга сужает только текущую категорию, соседние чипсы считают без неё', () => {
+    const filters = {
+      ...DEFAULT_FILTERS,
+      category: 'clinic' as const,
+      service: VACCINATION_SERVICE,
+    }
+    const counts = countByCategory(PLACES, filters, ctx())
+    const parks = PLACES.filter((p) => p.category === 'park').length
+    expect(counts.park).toBe(parks)
+    expect(counts.clinic).toBe(filterPlaces(PLACES, filters, ctx()).length)
+  })
+})
+
+describe('countClinicsWithService', () => {
+  it('считает только клиники с услугой в радиусе', () => {
+    const all = countClinicsWithService(PLACES, DEMO_USER_LOCATION, VACCINATION_SERVICE, 50_000)
+    const expected = PLACES.filter(
+      (p) => p.category === 'clinic' && p.services?.includes(VACCINATION_SERVICE),
+    ).length
+    expect(all).toBe(expected)
+    expect(countClinicsWithService(PLACES, DEMO_USER_LOCATION, VACCINATION_SERVICE, 0)).toBe(0)
   })
 })

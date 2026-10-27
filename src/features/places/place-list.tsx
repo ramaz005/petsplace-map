@@ -65,7 +65,7 @@ export function PlaceList({ results, minutes }: PlaceListProps) {
           {results.length} {plural(results.length, PLACES_WORD)}
         </span>
         <span className="font-medium tracking-normal normal-case">
-          {mode === 'vaccine' ? 'Партнёры первыми' : 'Ближе — выше'}
+          {mode === 'vaccine' ? 'Где прививают · ближе — выше' : 'Ближе — выше'}
         </span>
       </p>
       <ul className="-mx-3 flex flex-col">

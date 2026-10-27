@@ -6,7 +6,6 @@ import { useActivePet, useMapStore } from '@/store/map-store'
 /** Отфильтрованные места и счётчики — общий источник для списка и карты */
 export function usePlaceResults() {
   const filters = useMapStore((s) => s.filters)
-  const mode = useMapStore((s) => s.mode)
   const favorites = useMapStore((s) => s.favorites)
   const pet = useActivePet()
   const minutes = useMoscowMinutes()
@@ -15,7 +14,6 @@ export function usePlaceResults() {
     pet,
     minutes,
     origin: DEMO_USER_LOCATION,
-    partnersFirst: mode === 'vaccine',
     favorites,
   }
 

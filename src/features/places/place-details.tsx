@@ -12,6 +12,7 @@ import {
   Navigation,
   Phone,
   Share2,
+  ShieldCheck,
   Star,
   Syringe,
   TriangleAlert,
@@ -22,7 +23,8 @@ import { Badge } from '@/components/ui/badge'
 import { DEMO_USER_LOCATION } from '@/data/places'
 import type { Place } from '@/data/types'
 import { HAZARD_META } from '@/data/hazards'
-import { petFit } from '@/lib/filters'
+import { adLabel } from '@/lib/ad-label'
+import { hasService, petFit, VACCINATION_SERVICE } from '@/lib/filters'
 import { formatHoursAgo, hazardsNear } from '@/lib/hazards'
 import { distanceMeters, formatDistance, walkingMinutes } from '@/lib/geo'
 import { phoneHref, yandexRouteUrl } from '@/lib/links'
@@ -51,6 +53,8 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
   const distance = distanceMeters(DEMO_USER_LOCATION, place)
   const status = openStatus(place.hours, minutes)
   const fit = petFit(place, pet)
+  // В срочной ситуации человеку нужны адрес, часы и телефон, а не промокоды: рекламу не показываем
+  const isUrgent = mode === 'urgent'
 
   const share = async () => {
     const text = `${place.name}, ${place.address} — на карте PetsPlace`
@@ -177,11 +181,12 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
       </dl>
 
       <div className="mt-4 flex flex-col gap-3">
+        {isUrgent && <UrgentNote />}
         <NearbyHazard place={place} />
         <PetFitBlock place={place} fits={fit.fits} reason={fit.reason} />
         {place.event && <EventBlock place={place} />}
-        {place.partner && <PartnerTicket place={place} />}
-        {place.category === 'clinic' && <ClinicBlock place={place} />}
+        {place.partner && !isUrgent && <PartnerTicket place={place} />}
+        {place.category === 'clinic' && <ClinicBlock place={place} showVaccineHint={!isUrgent} />}
         {place.park && <ParkBlock place={place} />}
       </div>
 
@@ -209,6 +214,22 @@ interface ActionTileProps {
   pressed?: boolean
   onClick?: () => void
   children: ReactNode
+}
+
+/** Плашка срочного режима: объясняет, почему в карточке нет предложений партнёра */
+function UrgentNote() {
+  return (
+    <p className="flex items-start gap-2.5 rounded-lg bg-sos-tint p-3.5 text-[14px] leading-snug">
+      <ShieldCheck size={18} strokeWidth={1.9} className="shrink-0 text-sos-text" aria-hidden />
+      <span>
+        <b className="font-semibold text-sos-text">Срочная помощь</b>
+        <span className="block text-[13px] text-ink-2">
+          Только адрес, часы и телефон, без рекламы. Позвоните по дороге, чтобы клинику
+          предупредили.
+        </span>
+      </span>
+    </p>
+  )
 }
 
 /** Предупреждение в карточке места, если рядом есть отметка об опасности */
@@ -317,12 +338,12 @@ function PetFitBlock({ place, fits, reason }: { place: Place; fits: boolean; rea
   )
 }
 
-function ClinicBlock({ place }: { place: Place }) {
+function ClinicBlock({ place, showVaccineHint }: { place: Place; showVaccineHint: boolean }) {
   const pet = useActivePet()
-  const doesVaccination = place.services?.includes('Вакцинация') ?? false
+  const doesVaccination = hasService(place, VACCINATION_SERVICE)
   return (
     <section className="flex flex-col gap-3">
-      {doesVaccination && (
+      {doesVaccination && showVaccineHint && (
         <p className="flex items-start gap-3 rounded-lg bg-brand-tint p-4 text-[14px] leading-snug">
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
             <Syringe size={15} strokeWidth={1.9} aria-hidden />
@@ -356,6 +377,7 @@ function PartnerTicket({ place }: { place: Place }) {
   const [copied, setCopied] = useState(false)
   if (!place.partner) return null
   const { title, promoCode, bookingUrl } = place.partner
+  const marking = adLabel(place)
 
   const copyCode = async () => {
     try {
@@ -376,7 +398,7 @@ function PartnerTicket({ place }: { place: Place }) {
       <div className="p-4 pb-3.5">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] text-partner-text uppercase">
           <Star size={11} fill="currentColor" strokeWidth={0} aria-hidden />
-          Только в PetsPlace
+          Предложение партнёра
         </p>
         <p className="mt-1.5 text-[18px] leading-snug font-semibold text-balance">{title}</p>
       </div>
@@ -409,6 +431,7 @@ function PartnerTicket({ place }: { place: Place }) {
           {place.category === 'clinic' ? 'Записаться' : 'Подробнее'}
         </a>
       </div>
+      {marking && <p className="-mt-1 px-4 pb-3 text-[11px] text-ink-3">{marking}</p>}
     </section>
   )
 }
