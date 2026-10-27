@@ -7,7 +7,7 @@ import { petFit } from '@/lib/filters'
 import { distanceMeters } from '@/lib/geo'
 import { useMoscowMinutes } from '@/lib/use-moscow-minutes'
 import { useMapStore } from '@/store/map-store'
-import { NOT_FOR_SALE, plansFor } from './partner-plans'
+import { plansFor } from './partner-plans'
 import { partnerStats } from './partner-stats'
 
 const PARTNERS = PLACES.filter((p) => p.partner)
@@ -250,8 +250,7 @@ export function PartnerDashboard() {
               Подключить
               <ArrowUpRight size={16} strokeWidth={1.9} aria-hidden />
             </button>
-            <p className="mt-2 text-[12px] leading-snug text-ink-2">{NOT_FOR_SALE}</p>
-            <p className="mt-1 text-[11px] text-ink-3">Цены условные, для обсуждения</p>
+            <p className="mt-2 text-[11px] text-ink-3">Цены условные, для обсуждения</p>
           </Card>
         </div>
       </main>

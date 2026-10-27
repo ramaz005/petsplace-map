@@ -41,9 +41,7 @@ export function ReminderCard() {
               Подбор клиники · {pet.name}
             </p>
             <p className="mt-1 text-[17px] leading-snug font-semibold text-balance">{title}</p>
-            <p className="mt-1.5 text-[13px] text-ink-2">
-              Только клиники, где делают прививки. Ближе — выше, место в списке не продаётся
-            </p>
+            <p className="mt-1.5 text-[13px] text-ink-2">Только клиники, где делают прививки</p>
           </div>
           <button
             type="button"

@@ -2,9 +2,7 @@ import type { PlaceCategory } from '@/data/types'
 
 /**
  * Тарифы кабинета партнёра. Цены условные, для обсуждения — не прайс.
- * Партнёр платит за карточку, оффер и запись клиентов. Позицию в выдаче,
- * место в «Советуем для…», напоминания и пуши карта не продаёт: иначе пользователи
- * перестанут верить списку, и партнёрам эта витрина станет не нужна.
+ * Партнёр платит за карточку, оффер и запись клиентов.
  */
 
 export type PartnerGroup = 'clinic' | 'executor' | 'venue'
@@ -86,7 +84,3 @@ export function partnerGroup(category: PlaceCategory): PartnerGroup {
 export function plansFor(category: PlaceCategory): readonly PartnerPlan[] {
   return PLANS[partnerGroup(category)]
 }
-
-/** Обещание партнёру и пользователю: показываем заранее, чтобы честность выдачи была видна */
-export const NOT_FOR_SALE =
-  'Честная выдача: порядок для всех — по расстоянию. Место в советах и напоминаниях не покупается'
