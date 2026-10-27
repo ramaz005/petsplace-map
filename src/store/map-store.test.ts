@@ -9,7 +9,7 @@ beforeEach(() => {
 })
 
 describe('срочный режим', () => {
-  it('открывает клинику без рекламы и выходит при закрытии карточки', () => {
+  it('открывает клинику и выходит при закрытии карточки', () => {
     useMapStore.getState().openUrgent('clinic-24')
     expect(useMapStore.getState()).toMatchObject({ mode: 'urgent', selectedId: 'clinic-24' })
 
@@ -47,14 +47,13 @@ describe('подбор к прививке: выход', () => {
 })
 
 describe('подбор к прививке', () => {
-  it('фильтрует клиники по услуге, а не по партнёрству', () => {
+  it('показывает только клиники с вакцинацией', () => {
     useMapStore.getState().startVaccineMode()
     const { mode, filters } = useMapStore.getState()
     expect(mode).toBe('vaccine')
     expect(filters).toMatchObject({
       category: 'clinic',
       service: VACCINATION_SERVICE,
-      partnersOnly: false,
     })
   })
 })

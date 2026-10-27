@@ -9,7 +9,7 @@ import { DEFAULT_FILTERS, VACCINATION_SERVICE, type PlaceFilters } from '@/lib/f
 /**
  * browse — обычный просмотр;
  * vaccine — подбор клиники из напоминания о прививке;
- * urgent — срочная помощь (кнопка «24/7», отрава на прогулке): в карточке нет рекламы и промокодов
+ * urgent — срочная помощь (кнопка «24/7», отрава на прогулке): в карточке только адрес, часы и телефон
  */
 export type Mode = 'browse' | 'vaccine' | 'urgent'
 /** hidden — шторка свёрнута до полоски, карта на весь экран */
@@ -154,7 +154,7 @@ export const useMapStore = create<MapState>()((set) => ({
       return { filters }
     }),
   resetFilters: () => set({ filters: DEFAULT_FILTERS, mode: 'browse' }),
-  // Подбор к прививке: только клиники, где прививают. Порядок — по расстоянию, партнёрство не влияет
+  // Подбор к прививке: только клиники, где прививают
   startVaccineMode: () =>
     set((s) => ({
       mode: 'vaccine',

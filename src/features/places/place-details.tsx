@@ -53,7 +53,7 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
   const distance = distanceMeters(DEMO_USER_LOCATION, place)
   const status = openStatus(place.hours, minutes)
   const fit = petFit(place, pet)
-  // В срочной ситуации человеку нужны адрес, часы и телефон, а не промокоды: рекламу не показываем
+  // Срочный режим: в карточке только адрес, часы и телефон
   const isUrgent = mode === 'urgent'
 
   const share = async () => {
@@ -216,7 +216,7 @@ interface ActionTileProps {
   children: ReactNode
 }
 
-/** Плашка срочного режима: объясняет, почему в карточке нет предложений партнёра */
+/** Плашка срочного режима */
 function UrgentNote() {
   return (
     <p className="flex items-start gap-2.5 rounded-lg bg-sos-tint p-3.5 text-[14px] leading-snug">
@@ -224,8 +224,7 @@ function UrgentNote() {
       <span>
         <b className="font-semibold text-sos-text">Срочная помощь</b>
         <span className="block text-[13px] text-ink-2">
-          Только адрес, часы и телефон, без рекламы. Позвоните по дороге, чтобы клинику
-          предупредили.
+          Адрес, часы и телефон. Позвоните по дороге, чтобы клинику предупредили.
         </span>
       </span>
     </p>

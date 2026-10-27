@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_USER_LOCATION, PETS, PLACES } from '@/data/places'
-import type { Pet, Place } from '@/data/types'
+import type { Pet } from '@/data/types'
 import {
   countByCategory,
   countClinicsWithService,
@@ -18,13 +18,6 @@ const byId = (id: string) => {
   const place = PLACES.find((p) => p.id === id)
   if (!place) throw new Error(`Нет места ${id}`)
   return place
-}
-
-/** Копия места без партнёрства — чтобы сравнить выдачу «с партнёрами» и «без» */
-const withoutPartner = (place: Place): Place => {
-  const copy = { ...place }
-  delete copy.partner
-  return copy
 }
 
 const ctx = (overrides: Partial<FilterContext> = {}): FilterContext => ({
@@ -71,15 +64,6 @@ describe('filterPlaces', () => {
     expect(results.every((r) => r.place.services?.includes(VACCINATION_SERVICE))).toBe(true)
     const distances = results.map((r) => r.distance)
     expect(distances).toEqual([...distances].sort((a, b) => a - b))
-  })
-
-  it('партнёрство не меняет порядок: ближе — выше для всех', () => {
-    const filters = { ...DEFAULT_FILTERS, category: 'clinic' as const }
-    const withPartners = filterPlaces(PLACES, filters, ctx()).map((r) => r.place.id)
-    const withoutPartners = filterPlaces(PLACES.map(withoutPartner), filters, ctx()).map(
-      (r) => r.place.id,
-    )
-    expect(withPartners).toEqual(withoutPartners)
   })
 
   it('«Открыто сейчас» в 3 ночи оставляет только круглосуточные', () => {

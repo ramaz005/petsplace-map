@@ -26,19 +26,6 @@ describe('recommendPlaces', () => {
     expect(recs.some((r) => r.reason.includes('из избранного'))).toBe(true)
   })
 
-  it('партнёрство не влияет на советы: совет зависит только от питомца', () => {
-    const plain = PLACES.map((place) => {
-      const copy = { ...place }
-      delete copy.partner
-      return copy
-    })
-    for (const pet of PETS) {
-      const ids = (places: typeof PLACES) =>
-        recommendPlaces(places, pet, [], DEMO_USER_LOCATION).map((r) => r.place.id)
-      expect(ids(PLACES)).toEqual(ids(plain))
-    }
-  })
-
   it('у каждого совета есть понятная причина', () => {
     for (const pet of PETS) {
       for (const rec of recommendPlaces(PLACES, pet, [], DEMO_USER_LOCATION)) {

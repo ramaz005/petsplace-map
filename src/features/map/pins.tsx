@@ -17,10 +17,7 @@ interface PlacePinProps {
   onHover: (hovered: boolean) => void
 }
 
-/**
- * Пин места. Партнёр отличается только маленькой звездой — пин того же размера:
- * видимость на карте не продаётся, отметка партнёра — это маркировка, а не реклама.
- */
+/** Пин места: иконка категории и время пешком, у партнёра — маленькая звезда */
 export function PlacePin({ place, selected, hovered, onSelect, onHover }: PlacePinProps) {
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon

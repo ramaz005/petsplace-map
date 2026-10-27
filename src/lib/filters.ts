@@ -80,11 +80,7 @@ export function hasService(place: Place, service: string): boolean {
   return place.services?.includes(service) ?? false
 }
 
-/**
- * Фильтр и сортировка списка.
- * Порядок — только по расстоянию: если позицию можно купить, пользователь перестаёт верить списку.
- * Поэтому партнёрство не двигает место выше. Партнёр отличается отметкой и оффером в карточке.
- */
+/** Фильтр и сортировка списка по расстоянию */
 export function filterPlaces(
   places: readonly Place[],
   filters: PlaceFilters,
@@ -153,7 +149,7 @@ export function nearestAlwaysOpenClinic(
     .sort((a, b) => distanceMeters(origin, a) - distanceMeters(origin, b))[0]
 }
 
-/** Сколько клиник с услугой в радиусе — нейтральная подсказка в напоминании, без рекламы */
+/** Сколько клиник с услугой в радиусе — подсказка в напоминании о прививке */
 export function countClinicsWithService(
   places: readonly Place[],
   origin: LngLat,
