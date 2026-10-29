@@ -65,6 +65,7 @@ export function HazardDetails({ hazard }: { hazard: Hazard }) {
         </span>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">
+            {hazard.demo && 'Пример · '}
             {hazard.pending ? 'На проверке' : `Подтвердили ${hazard.confirmations}`} ·{' '}
             {formatHoursAgo(hazard.hoursAgo)}
           </p>

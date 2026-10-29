@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PLACES } from '@/data/places'
+import { FIXTURE_PLACES as PLACES } from '@/test/fixture-places'
 import { matchesQuery } from './search'
 
 const find = (query: string) => PLACES.filter((p) => matchesQuery(p, query)).map((p) => p.id)

@@ -48,7 +48,7 @@ export function LostDetails({ pet }: { pet: LostPet }) {
         </span>
         <div className="min-w-0">
           <p className="text-[11px] font-semibold tracking-[0.12em] text-sos-text uppercase">
-            Ищут · {pet.hoursAgo}&nbsp;ч назад
+            {pet.demo && 'Пример · '}Ищут · {pet.hoursAgo}&nbsp;ч назад
           </p>
           <h2
             id="lost-title"

@@ -63,6 +63,8 @@ export interface FilterContext {
   pet: Pet
   /** Минуты от полуночи по Москве */
   minutes: number
+  /** День недели по Москве, 0 — понедельник. Не задан — сегодняшний */
+  weekday?: number
   origin: LngLat
   /** id мест в избранном пользователя */
   favorites?: readonly string[]
@@ -75,9 +77,18 @@ export interface PlaceResult {
   isOpen: boolean
 }
 
-/** Оказывает ли место нужную услугу */
+/** Оказывает ли место нужную услугу — только если это указано в карточке */
 export function hasService(place: Place, service: string): boolean {
   return place.services?.includes(service) ?? false
+}
+
+/**
+ * Может ли клиника оказать услугу: указана в карточке или список услуг ещё не заполнен.
+ * У клиник из OpenStreetMap услуг нет, но прививки делают почти все — не прячем их из подбора.
+ */
+export function mayOfferService(place: Place, service: string): boolean {
+  if (place.services?.length) return place.services.includes(service)
+  return place.category === 'clinic'
 }
 
 /** Фильтр и сортировка списка по расстоянию */
@@ -89,12 +100,12 @@ export function filterPlaces(
   const results: PlaceResult[] = []
   for (const place of places) {
     if (filters.category !== 'all' && place.category !== filters.category) continue
-    if (filters.service && !hasService(place, filters.service)) continue
+    if (filters.service && !mayOfferService(place, filters.service)) continue
     if (!matchesQuery(place, filters.query)) continue
     if (filters.partnersOnly && !place.partner) continue
     if (filters.favoritesOnly && !ctx.favorites?.includes(place.id)) continue
     // У события часы действуют только в дни проведения: в будни «Открыто сейчас» его не показывает
-    const isOpen = !place.event && isOpenAt(place.hours, ctx.minutes)
+    const isOpen = !place.event && isOpenAt(place.hours, ctx.minutes, ctx.weekday)
     if (filters.openNow && !isOpen) continue
     const fit = petFit(place, ctx.pet)
     if (filters.fitsPet && !fit.fits) continue
@@ -149,7 +160,7 @@ export function nearestAlwaysOpenClinic(
     .sort((a, b) => distanceMeters(origin, a) - distanceMeters(origin, b))[0]
 }
 
-/** Сколько клиник с услугой в радиусе — подсказка в напоминании о прививке */
+/** Сколько клиник в радиусе могут оказать услугу — подсказка в напоминании о прививке */
 export function countClinicsWithService(
   places: readonly Place[],
   origin: LngLat,
@@ -158,6 +169,8 @@ export function countClinicsWithService(
 ): number {
   return places.filter(
     (p) =>
-      p.category === 'clinic' && hasService(p, service) && distanceMeters(origin, p) <= radiusM,
+      p.category === 'clinic' &&
+      mayOfferService(p, service) &&
+      distanceMeters(origin, p) <= radiusM,
   ).length
 }

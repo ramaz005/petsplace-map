@@ -121,7 +121,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
           container,
           style: createMapStyle(useMapStore.getState().theme),
           center: [DEMO_USER_LOCATION.lon, DEMO_USER_LOCATION.lat],
-          zoom: 15.1,
+          zoom: 14.3,
           minZoom: 10,
           maxZoom: 18.5,
           dragRotate: false,
@@ -295,7 +295,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     if (!map || recenterTick === 0) return
     map.easeTo({
       center: [DEMO_USER_LOCATION.lon, DEMO_USER_LOCATION.lat],
-      zoom: 15.2,
+      zoom: 14.4,
       padding: { left: padLeft, right: 0, top: padTop, bottom: padBottom },
       duration: 650,
     })

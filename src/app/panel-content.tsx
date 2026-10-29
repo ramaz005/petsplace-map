@@ -71,7 +71,8 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
         Для клиник и заведений: кабинет партнёра →
       </button>
       <p className="pb-1 text-[12px] leading-relaxed text-ink-3">
-        Демо-версия: названия мест и акции вымышлены. Карта © OpenStreetMap, OpenFreeMap.
+        Места и карта — © участники OpenStreetMap (ODbL), подложка OpenFreeMap. Места с пометкой
+        «Пример», их акции, отметки об опасностях и объявления о пропаже вымышлены.
       </p>
     </div>
   )

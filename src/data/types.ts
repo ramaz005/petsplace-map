@@ -1,4 +1,4 @@
-// Модель данных карты. В проде эти же поля приходят из таблицы мест (вкладка «Места»).
+// Модель данных карты. Места приходят из OpenStreetMap (osm-places.ts) и из примеров (places.ts).
 
 export type PlaceCategory =
   | 'clinic'
@@ -26,8 +26,21 @@ export type PlaceSubtype =
   | 'boarding'
   | 'training'
 
-/** Часы работы: минуты от полуночи по Москве. close может быть 1440 (до 24:00). */
-export type OpeningHours = { kind: 'always' } | { kind: 'daily'; open: number; close: number }
+/** Интервал работы: минуты от полуночи по Москве. close может быть 1440 (до 24:00) */
+export type TimeSpan = [open: number, close: number]
+
+/**
+ * Часы работы. weekly — по дням недели с понедельника, у выходного дня пустой список.
+ * unknown — в источнике часов нет: «открыто сейчас» про такое место не утверждаем.
+ */
+export type OpeningHours =
+  | { kind: 'always' }
+  | { kind: 'daily'; open: number; close: number }
+  | { kind: 'weekly'; days: TimeSpan[][] }
+  | { kind: 'unknown' }
+
+/** Откуда место: настоящее из OpenStreetMap или пример для показа возможностей карты */
+export type PlaceSource = 'osm' | 'demo'
 
 export type PetKind = 'dog' | 'cat'
 
@@ -55,16 +68,17 @@ export interface PartnerOffer {
   erid?: string
 }
 
+/** Условия площадки. Поле не заполнено — значит, пока неизвестно, и карта о нём молчит */
 export interface ParkInfo {
-  fenced: boolean
-  offLeash: boolean
-  agility: boolean
+  fenced?: boolean
+  offLeash?: boolean
+  agility?: boolean
   /** Сколько собак сейчас на площадке по чек-инам */
-  dogsNow: number
+  dogsNow?: number
   /** Для кого зона: от неё зависят советы по размеру собаки */
-  zone: 'all' | 'small' | 'large' | 'split'
+  zone?: 'all' | 'small' | 'large' | 'split'
   /** Освещение вечером */
-  lit: boolean
+  lit?: boolean
 }
 
 /** Событие на карте: выставка, фестиваль. Часы работы — только в дни события */
@@ -85,6 +99,7 @@ export interface Place {
   address: string
   hours: OpeningHours
   phone?: string
+  website?: string
   rating?: number
   reviews?: number
   petRules?: PetRules
@@ -92,8 +107,11 @@ export interface Place {
   event?: EventInfo
   park?: ParkInfo
   services?: string[]
-  /** Дата последней проверки модератором, ISO */
-  verifiedAt: string
+  source: PlaceSource
+  /** Объект в OpenStreetMap, например node/123 */
+  osmId?: string
+  /** Дата проверки звонком или визитом, ISO. Нет — данные ещё не проверены */
+  verifiedAt?: string
 }
 
 export interface Pet {
@@ -124,6 +142,8 @@ export interface LostPet {
   lat: number
   lon: number
   hoursAgo: number
+  /** Пример объявления для показа: в интерфейсе с пометкой «Пример» */
+  demo?: boolean
 }
 
 export interface LngLat {
@@ -146,4 +166,6 @@ export interface Hazard {
   note: string
   /** Новая отметка ждёт проверки модератором */
   pending?: boolean
+  /** Пример отметки для показа: в интерфейсе с пометкой «Пример» */
+  demo?: boolean
 }

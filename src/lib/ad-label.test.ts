@@ -11,7 +11,7 @@ const base: Place = {
   lon: 37.6,
   address: 'Тестовая ул., 1',
   hours: { kind: 'always' },
-  verifiedAt: '2026-10-01',
+  source: 'osm',
 }
 
 const offer = { title: '−10 %', promoCode: 'TEST10', bookingUrl: 'https://example.com' }

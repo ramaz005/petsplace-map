@@ -1,6 +1,7 @@
 import { Check, Heart, Search, X } from 'lucide-react'
 import { Chip } from '@/components/ui/chip'
 import type { CategoryFilter } from '@/lib/filters'
+import { PLACES } from '@/data/places'
 import { useActivePet, useMapStore } from '@/store/map-store'
 import { CATEGORY_META } from './place-meta'
 
@@ -66,6 +67,9 @@ function Dot({ color }: { color: string }) {
   )
 }
 
+/** Категории, в которых есть хоть одно место: пустой чипс «Ветаптеки 0» только сбивает */
+const AVAILABLE = new Set<CategoryFilter>(['all', ...PLACES.map((p) => p.category)])
+
 export function CategoryChips({ counts, floating = false }: CategoryChipsProps) {
   const category = useMapStore((s) => s.filters.category)
   const setFilter = useMapStore((s) => s.setFilter)
@@ -75,7 +79,7 @@ export function CategoryChips({ counts, floating = false }: CategoryChipsProps) 
       aria-label="Категории мест"
       className={`no-scrollbar flex gap-1.5 overflow-x-auto ${floating ? '-mx-3 px-3 py-1' : 'fade-x -mx-5 px-5'}`}
     >
-      {CATEGORY_ORDER.map((key) => {
+      {CATEGORY_ORDER.filter((key) => AVAILABLE.has(key)).map((key) => {
         const meta = key === 'all' ? null : CATEGORY_META[key]
         return (
           <Chip

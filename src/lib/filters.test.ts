@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { DEMO_USER_LOCATION, PETS, PLACES } from '@/data/places'
+import { DEMO_USER_LOCATION, PETS } from '@/data/places'
+import { FIXTURE_PLACES as PLACES } from '@/test/fixture-places'
 import type { Pet } from '@/data/types'
 import {
   countByCategory,

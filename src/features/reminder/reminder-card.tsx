@@ -39,7 +39,9 @@ export function ReminderCard() {
               Подбор клиники · {pet.name}
             </p>
             <p className="mt-1 text-[17px] leading-snug font-semibold text-balance">{title}</p>
-            <p className="mt-1.5 text-[13px] text-ink-2">Только клиники, где делают прививки</p>
+            <p className="mt-1.5 text-[13px] text-ink-2">
+              Ветклиники рядом. Есть ли нужная вакцина, уточните по телефону
+            </p>
           </div>
           <button
             type="button"
@@ -88,7 +90,7 @@ export function ReminderCard() {
         </button>
         {nearby > 0 && (
           <span className="nums text-right text-[12px] leading-tight text-white/60">
-            {nearby} {plural(nearby, CLINICS)} с прививками
+            {nearby} {plural(nearby, CLINICS)}
             <br />
             до {NEARBY_RADIUS_M / 1000}&nbsp;км от вас
           </span>

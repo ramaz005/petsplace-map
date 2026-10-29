@@ -58,21 +58,44 @@ export function PlaceList({ results, minutes }: PlaceListProps) {
     )
   }
 
+  // Настоящие места — первыми; примеры карточек отдельно ниже, чтобы не смешивать их с реальными
+  const real = results.filter((r) => r.place.source !== 'demo')
+  const examples = results.filter((r) => r.place.source === 'demo')
+
   return (
-    <div>
-      <p className="nums mb-1 flex items-baseline justify-between px-0.5 text-[12px] font-semibold tracking-[0.1em] text-ink-3 uppercase">
-        <span>
-          {results.length} {plural(results.length, PLACES_WORD)}
-        </span>
-        <span className="font-medium tracking-normal normal-case">
-          {mode === 'vaccine' ? 'Где прививают' : 'Ближе — выше'}
-        </span>
-      </p>
-      <ul className="-mx-3 flex flex-col">
-        {results.map((result) => (
-          <PlaceCard key={result.place.id} result={result} minutes={minutes} />
-        ))}
-      </ul>
+    <div className="flex flex-col gap-5">
+      {real.length > 0 && (
+        <div>
+          <p className="nums mb-1 flex items-baseline justify-between px-0.5 text-[12px] font-semibold tracking-[0.1em] text-ink-3 uppercase">
+            <span>
+              {real.length} {plural(real.length, PLACES_WORD)}
+            </span>
+            <span className="font-medium tracking-normal normal-case">
+              {mode === 'vaccine' ? 'Ветклиники рядом' : 'Ближе — выше'}
+            </span>
+          </p>
+          <ul className="-mx-3 flex flex-col">
+            {real.map((result) => (
+              <PlaceCard key={result.place.id} result={result} minutes={minutes} />
+            ))}
+          </ul>
+        </div>
+      )}
+      {examples.length > 0 && (
+        <div>
+          <p className="px-0.5 text-[12px] font-semibold tracking-[0.1em] text-ink-3 uppercase">
+            Примеры заполненных карточек
+          </p>
+          <p className="mt-1 px-0.5 text-[13px] leading-snug text-ink-3">
+            Места вымышлены: так выглядит карточка с условиями для питомцев и предложением партнёра
+          </p>
+          <ul className="-mx-3 mt-1 flex flex-col">
+            {examples.map((result) => (
+              <PlaceCard key={result.place.id} result={result} minutes={minutes} />
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

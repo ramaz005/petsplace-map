@@ -1,6 +1,8 @@
 import {
   BadgeCheck,
   CalendarCheck,
+  Database,
+  Globe,
   Check,
   ChevronLeft,
   CircleAlert,
@@ -20,6 +22,7 @@ import {
 import { useState, type ReactNode } from 'react'
 import { DogIcon } from '@/components/icons/pp-icons'
 import { Badge } from '@/components/ui/badge'
+import { OSM_DATA_DATE } from '@/data/osm-places'
 import { DEMO_USER_LOCATION } from '@/data/places'
 import type { Place } from '@/data/types'
 import { HAZARD_META } from '@/data/hazards'
@@ -38,7 +41,11 @@ interface PlaceDetailsProps {
   minutes: number
 }
 
-const verifiedFormatter = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
+const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
 
 export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
   const select = useMapStore((s) => s.select)
@@ -55,6 +62,9 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
   const fit = petFit(place, pet)
   // Срочный режим: в карточке только адрес, часы и телефон
   const isUrgent = mode === 'urgent'
+  // В подборе к прививке человек выбирает клинику по делу, акции ему здесь не показываем
+  const hideOffers = isUrgent || mode === 'vaccine'
+  const isDemo = place.source === 'demo'
 
   const share = async () => {
     const text = `${place.name}, ${place.address} — на карте PetsPlace`
@@ -86,11 +96,17 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
             <Icon size={16} duotone strokeWidth={1.9} />
           </span>
           {SUBTYPE_LABEL[place.subtype]}
-          {place.partner && (
+          {place.partner ? (
             <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-partner-tint px-2.5 py-1 text-[12px] font-semibold text-partner-text">
               <Star size={12} fill="currentColor" strokeWidth={0} aria-hidden />
-              Партнёр PetsPlace
+              {isDemo ? 'Пример партнёра' : 'Партнёр PetsPlace'}
             </span>
+          ) : (
+            isDemo && (
+              <span className="ml-auto rounded-full bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-ink-2">
+                Пример карточки
+              </span>
+            )
           )}
         </p>
         <h2
@@ -117,10 +133,20 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
               {place.reviews} {plural(place.reviews, REVIEWS)}
             </span>
           )}
-          <span aria-hidden className="text-line">
-            •
-          </span>
-          <span className={status.isOpen || place.event ? 'font-medium text-brand-text' : ''}>
+          {place.rating && (
+            <span aria-hidden className="text-line">
+              •
+            </span>
+          )}
+          <span
+            className={
+              status.isOpen || place.event
+                ? 'font-medium text-brand-text'
+                : status.known
+                  ? ''
+                  : 'text-ink-3'
+            }
+          >
             {place.event?.dateLabel ?? status.label}
           </span>
         </p>
@@ -175,9 +201,19 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
             : formatHours(place.hours)}
           {place.phone && <span className="nums block text-ink-3">{place.phone}</span>}
         </InfoRow>
-        <InfoRow icon={<BadgeCheck size={17} strokeWidth={1.75} aria-hidden />} label="Проверка">
-          Проверено PetsPlace {verifiedFormatter.format(new Date(place.verifiedAt))}
-        </InfoRow>
+        {place.website && (
+          <InfoRow icon={<Globe size={17} strokeWidth={1.75} aria-hidden />} label="Сайт">
+            <a
+              href={place.website}
+              target="_blank"
+              rel="noreferrer"
+              className="break-all text-brand-text underline decoration-brand-text/30 underline-offset-[3px] hover:decoration-current"
+            >
+              {place.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}
+            </a>
+          </InfoRow>
+        )}
+        <SourceRow place={place} />
       </dl>
 
       <div className="mt-4 flex flex-col gap-3">
@@ -185,7 +221,7 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
         <NearbyHazard place={place} />
         <PetFitBlock place={place} fits={fit.fits} reason={fit.reason} />
         {place.event && <EventBlock place={place} />}
-        {place.partner && !isUrgent && <PartnerTicket place={place} />}
+        {place.partner && !hideOffers && <PartnerTicket place={place} />}
         {place.category === 'clinic' && <ClinicBlock place={place} showVaccineHint={!isUrgent} />}
         {place.park && <ParkBlock place={place} />}
       </div>
@@ -214,6 +250,33 @@ interface ActionTileProps {
   pressed?: boolean
   onClick?: () => void
   children: ReactNode
+}
+
+/** Откуда данные: проверенные PetsPlace, OpenStreetMap или пример карточки */
+function SourceRow({ place }: { place: Place }) {
+  if (place.verifiedAt) {
+    return (
+      <InfoRow icon={<BadgeCheck size={17} strokeWidth={1.75} aria-hidden />} label="Проверка">
+        Проверено PetsPlace {dateFormatter.format(new Date(place.verifiedAt))}
+      </InfoRow>
+    )
+  }
+  if (place.source === 'demo') {
+    return (
+      <InfoRow icon={<Database size={17} strokeWidth={1.75} aria-hidden />} label="Источник">
+        Пример заполненной карточки
+        <span className="block text-ink-3">
+          Место и предложение вымышлены: так будет выглядеть карточка после проверки
+        </span>
+      </InfoRow>
+    )
+  }
+  return (
+    <InfoRow icon={<Database size={17} strokeWidth={1.75} aria-hidden />} label="Источник">
+      OpenStreetMap, данные на {dateFormatter.format(new Date(OSM_DATA_DATE))}
+      <span className="block text-ink-3">Часы и условия для питомцев уточняйте по телефону</span>
+    </InfoRow>
+  )
 }
 
 /** Плашка срочного режима */
@@ -249,6 +312,7 @@ function NearbyHazard({ place }: { place: Place }) {
           В {formatDistance(near.distance)}: {HAZARD_META[near.hazard.kind].label.toLowerCase()}
         </b>
         <span className="block text-[12px] text-ink-2">
+          {near.hazard.demo && 'Пример · '}
           {formatHoursAgo(near.hazard.hoursAgo)} · подтвердили {near.hazard.confirmations}
         </span>
       </span>
@@ -339,9 +403,25 @@ function PetFitBlock({ place, fits, reason }: { place: Place; fits: boolean; rea
 
 function ClinicBlock({ place, showVaccineHint }: { place: Place; showVaccineHint: boolean }) {
   const pet = useActivePet()
+  const mode = useMapStore((s) => s.mode)
   const doesVaccination = hasService(place, VACCINATION_SERVICE)
+  const servicesUnknown = !place.services?.length
   return (
     <section className="flex flex-col gap-3">
+      {servicesUnknown && mode === 'vaccine' && (
+        <p className="flex items-start gap-3 rounded-lg bg-surface-2 p-4 text-[14px] leading-snug">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-surface text-ink-2 ring-1 ring-line">
+            <Syringe size={15} strokeWidth={1.9} aria-hidden />
+          </span>
+          <span>
+            <b className="font-semibold">Уточните вакцину по телефону</b>
+            <span className="mt-0.5 block text-ink-2">
+              {pet.nextVaccine.title} для {pet.nameGenitive}: список услуг этой клиники пока не
+              заполнен.
+            </span>
+          </span>
+        </p>
+      )}
       {doesVaccination && showVaccineHint && (
         <p className="flex items-start gap-3 rounded-lg bg-brand-tint p-4 text-[14px] leading-snug">
           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-on-primary">
@@ -358,14 +438,18 @@ function ClinicBlock({ place, showVaccineHint }: { place: Place; showVaccineHint
           </span>
         </p>
       )}
-      <div>
-        <h3 className="text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">Услуги</h3>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {place.services?.map((service) => (
-            <Badge key={service}>{service}</Badge>
-          ))}
+      {!servicesUnknown && (
+        <div>
+          <h3 className="text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">
+            Услуги
+          </h3>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {place.services?.map((service) => (
+              <Badge key={service}>{service}</Badge>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   )
 }
@@ -444,7 +528,7 @@ const AVATAR_TONES = [
   'oklch(90% 0.04 30)',
 ]
 
-const ZONE_LABEL: Record<NonNullable<Place['park']>['zone'], string> = {
+const ZONE_LABEL: Record<NonNullable<NonNullable<Place['park']>['zone']>, string> = {
   all: 'Для собак любого размера',
   small: 'Для мелких пород',
   large: 'Для крупных собак',
@@ -486,13 +570,26 @@ function ParkBlock({ place }: { place: Place }) {
   const toggleCheckin = useMapStore((s) => s.toggleCheckin)
   const pushToast = useMapStore((s) => s.pushToast)
   if (!place.park) return null
-  const dogsNow = place.park.dogsNow + (checkedIn ? 1 : 0)
+  const { park } = place
+  const dogsNow = (park.dogsNow ?? 0) + (checkedIn ? 1 : 0)
   const shown = Math.min(dogsNow, AVATARS_SHOWN)
+  const badges = [
+    park.fenced !== undefined && (park.fenced ? 'Огорожена' : 'Без ограждения'),
+    park.offLeash !== undefined && (park.offLeash ? 'Можно без поводка' : 'Только на поводке'),
+    park.agility && 'Снаряды аджилити',
+    park.zone && ZONE_LABEL[park.zone],
+    park.lit && 'Освещена вечером',
+  ].filter((badge): badge is string => Boolean(badge))
 
   return (
     <section className="rounded-lg bg-amber-tint p-4">
       <div className="flex items-center gap-3">
         <span className="flex -space-x-2" aria-hidden>
+          {dogsNow === 0 && (
+            <span className="grid size-8 place-items-center rounded-full bg-surface text-amber-text ring-2 ring-amber-tint">
+              <DogIcon size={17} strokeWidth={1.75} />
+            </span>
+          )}
           {Array.from({ length: shown }, (_, index) => (
             <span
               key={index}
@@ -510,18 +607,20 @@ function ParkBlock({ place }: { place: Place }) {
         </span>
         <span className="leading-tight">
           <span className="nums block text-[15px] font-semibold text-amber-text">
-            Сейчас {dogsNow} {plural(dogsNow, DOGS)}
+            {dogsNow > 0 ? `Сейчас ${dogsNow} ${plural(dogsNow, DOGS)}` : 'Пока никто не отметился'}
           </span>
-          <span className="block text-[12px] text-amber-text/75">по отметкам за последний час</span>
+          <span className="block text-[12px] text-amber-text/75">
+            {dogsNow > 0 ? 'по отметкам за последний час' : 'отметьтесь — соседи увидят компанию'}
+          </span>
         </span>
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <Badge>{place.park.fenced ? 'Огорожена' : 'Без ограждения'}</Badge>
-        <Badge>{place.park.offLeash ? 'Можно без поводка' : 'Только на поводке'}</Badge>
-        {place.park.agility && <Badge>Снаряды аджилити</Badge>}
-        <Badge>{ZONE_LABEL[place.park.zone]}</Badge>
-        {place.park.lit && <Badge>Освещена вечером</Badge>}
-      </div>
+      {badges.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {badges.map((badge) => (
+            <Badge key={badge}>{badge}</Badge>
+          ))}
+        </div>
+      )}
       {pet.kind === 'dog' && (
         <button
           type="button"

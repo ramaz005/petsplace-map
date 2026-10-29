@@ -48,6 +48,7 @@ export function HazardAlert() {
             Рядом: {meta.label.toLowerCase()}
           </span>
           <span className="nums block truncate text-[12px] text-ink-2">
+            {first.hazard.demo && 'Пример · '}
             {formatDistance(first.distance)} · {formatHoursAgo(first.hazard.hoursAgo)} · подтвердили{' '}
             {first.hazard.confirmations}
             {near.length > 1 && ` · ещё ${near.length - 1}`}

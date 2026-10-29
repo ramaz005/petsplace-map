@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_HAZARDS } from '@/data/hazards'
-import { DEMO_USER_LOCATION, PETS, PLACES } from '@/data/places'
+import { DEMO_USER_LOCATION, PETS } from '@/data/places'
+import { FIXTURE_PLACES as PLACES } from '@/test/fixture-places'
 import { hazardsNear } from './hazards'
 import { planWalk, walkAdvice, type Weather } from './walk'
 

@@ -49,7 +49,7 @@ export const HAZARD_META: Record<HazardKind, HazardMeta> = {
   },
 }
 
-// ДЕМО-ДАННЫЕ: в проде отметки приходят от пользователей и проходят модерацию
+// ПРИМЕРЫ: в проде отметки приходят от пользователей и проходят модерацию. В интерфейсе помечены «Пример»
 export const DEMO_HAZARDS: Hazard[] = [
   {
     id: 'hz-poison-zvezdny',
@@ -59,7 +59,8 @@ export const DEMO_HAZARDS: Hazard[] = [
     radiusM: 150,
     hoursAgo: 2,
     confirmations: 5,
-    note: 'Куски колбасы с таблетками у скамеек на Звёздном бульваре',
+    note: 'Куски колбасы с таблетками у скамеек',
+    demo: true,
   },
   {
     id: 'hz-glass-skver',
@@ -70,6 +71,7 @@ export const DEMO_HAZARDS: Hazard[] = [
     hoursAgo: 6,
     confirmations: 2,
     note: 'Разбитые бутылки у входа на площадку',
+    demo: true,
   },
   {
     id: 'hz-dog-argunovskaya',
@@ -80,6 +82,7 @@ export const DEMO_HAZARDS: Hazard[] = [
     hoursAgo: 3,
     confirmations: 3,
     note: 'Хаски без поводка и намордника бросается на собак по вечерам',
+    demo: true,
   },
   {
     id: 'hz-ticks-park',
@@ -90,5 +93,6 @@ export const DEMO_HAZARDS: Hazard[] = [
     hoursAgo: 26,
     confirmations: 7,
     note: 'Высокая трава у пруда, сняли трёх клещей за неделю',
+    demo: true,
   },
 ]

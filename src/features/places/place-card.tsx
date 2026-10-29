@@ -21,14 +21,23 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
   const hovered = useMapStore((s) => s.hoveredId === place.id)
   const checkedIn = useMapStore((s) => s.checkins.includes(place.id))
   const isFavorite = useMapStore((s) => s.favorites.includes(place.id))
+  // В подборе к прививке и в срочном режиме акции партнёров не показываем
+  const hideOffers = useMapStore((s) => s.mode !== 'browse')
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
   const status = openStatus(place.hours, minutes)
-  const dogsNow = place.park ? place.park.dogsNow + (checkedIn ? 1 : 0) : 0
+  const dogsNow = (place.park?.dogsNow ?? 0) + (checkedIn ? 1 : 0)
   const showSubtype = place.category === 'petfriendly' || place.category === 'park'
   // У события вместо «открыто/закрыто» — даты проведения
   const statusText = place.event?.dateLabel ?? status.label
   const statusOk = place.event ? true : status.isOpen
+  const parkFacts = place.park
+    ? [
+        dogsNow > 0 && `Сейчас ${dogsNow} ${plural(dogsNow, DOGS)}`,
+        place.park.fenced && 'огорожена',
+        place.park.offLeash && 'можно без поводка',
+      ].filter(Boolean)
+    : []
 
   // suffix — пометка, которая не должна обрезаться вместе с длинным текстом
   let note: { tone: string; icon: ReactNode; text: string; suffix?: string } | null = null
@@ -44,7 +53,7 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
       icon: <CalendarDays size={14} strokeWidth={1.9} aria-hidden />,
       text: place.event.ticket,
     }
-  } else if (place.partner) {
+  } else if (place.partner && !hideOffers) {
     note = {
       tone: 'text-partner-text',
       icon: <TicketPercent size={14} strokeWidth={1.9} aria-hidden />,
@@ -52,11 +61,12 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
       // Оффер в списке — тоже реклама, поэтому маркируем и здесь
       suffix: 'реклама',
     }
-  } else if (place.park) {
+  } else if (parkFacts.length > 0) {
+    const text = parkFacts.join(' · ')
     note = {
       tone: 'text-amber-text',
       icon: <Users size={14} strokeWidth={1.9} aria-hidden />,
-      text: `Сейчас ${dogsNow} ${plural(dogsNow, DOGS)}${place.park.offLeash ? ' · можно без поводка' : ''}`,
+      text: text.charAt(0).toUpperCase() + text.slice(1),
     }
   } else if (place.petRules) {
     note = {
@@ -95,17 +105,18 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
                 aria-label="В избранном"
               />
             )}
-            {place.partner && (
+            {place.partner && !hideOffers && (
               <Star
                 size={13}
                 strokeWidth={0}
                 fill="currentColor"
                 className="shrink-0 text-partner"
-                aria-label="Партнёр PetsPlace"
+                aria-label={place.source === 'demo' ? 'Пример партнёра' : 'Партнёр PetsPlace'}
               />
             )}
           </span>
           <span className="nums mt-0.5 block text-[13px] text-ink-3">
+            {place.source === 'demo' && <span className="font-medium text-ink-2">Пример · </span>}
             {/* У клиник и зоомагазинов тип и так понятен по иконке */}
             {showSubtype && `${SUBTYPE_LABEL[place.subtype]} · `}
             {formatDistance(distance)} ·{' '}
