@@ -34,6 +34,7 @@ import { syncOverlays } from './overlays'
 import { createHazardElement, createWalkStopElement } from './dom-markers'
 import { LegendPin, LostPin, PlacePin, UserDot } from './pins'
 import { PLACE_DOTS_LAYER, syncPlaceDots } from './place-dots'
+import { loadAdminAreas, syncAdminAreas } from './admin-areas'
 
 /** Если стиль подложки не пришёл за это время, показываем сообщение, а не пустой экран */
 const BASEMAP_TIMEOUT_MS = 12_000
@@ -146,6 +147,8 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   // Актуальные данные слоёв: нужны и в обработчике смены стиля, который живёт дольше рендера
   const overlaysRef = useRef({ route: walk?.route ?? null, hazards: showHazards ? hazards : [] })
   const dotsRef = useRef<{ places: Place[]; hidden: string[] }>({ places: [], hidden: [] })
+  // Границы Москвы, округов и районов: грузятся один раз, слои возвращаем после смены темы
+  const adminRef = useRef<Awaited<ReturnType<typeof loadAdminAreas>> | null>(null)
   const mode = useMapStore((s) => s.mode)
   const theme = useMapStore((s) => s.theme)
   const panelCollapsed = useMapStore((s) => s.panelCollapsed)
@@ -214,10 +217,26 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
         current.on('style.load', () => {
           // Смена темы пересоздаёт стиль: возвращаем наши слои поверх новой подложки
           syncOverlays(current, overlaysRef.current.route, overlaysRef.current.hazards)
+          if (adminRef.current) {
+            syncAdminAreas(current, adminRef.current, useMapStore.getState().theme)
+          }
           syncDots(current, dotsRef.current.places, dotsRef.current.hidden)
           styleArrived = true
           setBasemap('ready')
         })
+        loadAdminAreas()
+          .then((data) => {
+            if (disposed) return
+            adminRef.current = data
+            // Стиль уже на месте — добавляем сразу, иначе слои добавит обработчик style.load.
+            // isStyleLoaded() не подходит: он ждёт ещё и тайлы
+            if (current.getLayer('background')) {
+              syncAdminAreas(current, data, useMapStore.getState().theme)
+            }
+          })
+          .catch(() => {
+            /* без границ карта работает как раньше */
+          })
         // Точка издалека: открываем место, камера сама приблизит к нему
         current.on('click', PLACE_DOTS_LAYER, (event) => {
           const id: unknown = event.features?.[0]?.properties?.id

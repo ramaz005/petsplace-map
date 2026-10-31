@@ -28,8 +28,8 @@ const CYRILLIC = ['U+0301', 'U+0400-045F', 'U+0490-0491', 'U+04B0-04B1', 'U+2116
 const LATIN = ['U+0000-00FF', 'U+0131', 'U+0152-0153', 'U+2000-206F', 'U+20AC', 'U+2122', 'U+2212']
 
 /** Подписи на карте тем же шрифтом, что и интерфейс: Onest, без отдельного сервера глифов */
-const FONT_REGULAR = 'PetsPlace Regular'
-const FONT_SEMIBOLD = 'PetsPlace SemiBold'
+export const FONT_REGULAR = 'PetsPlace Regular'
+export const FONT_SEMIBOLD = 'PetsPlace SemiBold'
 
 interface Palette {
   land: string
@@ -442,9 +442,11 @@ export function createMapStyle(theme: MapTheme): StyleSpecification {
         type: 'symbol',
         source: 'omt',
         'source-layer': 'place',
-        minzoom: 11,
-        maxzoom: 15.5,
-        filter: classIn('suburb', 'quarter', 'neighbourhood'),
+        // Районы подписывает слой границ (admin-areas.ts) по официальным названиям,
+        // здесь — только кварталы и микрорайоны вблизи
+        minzoom: 14.5,
+        maxzoom: 16.5,
+        filter: classIn('quarter', 'neighbourhood'),
         layout: {
           'text-field': NAME,
           'text-font': [FONT_SEMIBOLD],
