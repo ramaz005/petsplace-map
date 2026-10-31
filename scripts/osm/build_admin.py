@@ -76,7 +76,7 @@ features = []
 
 # Всё вокруг города: прямоугольник с «дырами» на месте Москвы
 w, s, e, n = city.bounds
-outer = [(w - 2, s - 2), (e + 2, s - 2), (e + 2, n + 2), (w - 2, n + 2), (w - 2, s - 2)]
+outer = [(w - 12, s - 8), (e + 12, s - 8), (e + 12, n + 8), (w - 12, n + 8), (w - 12, s - 8)]
 holes = [list(p.simplify(0.0004).exterior.coords) for p in parts(city)]
 mask = Polygon(outer, holes)
 features.append({'type': 'Feature', 'properties': {'kind': 'mask'}, 'geometry': rounded(mask, 0)})

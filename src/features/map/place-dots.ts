@@ -59,7 +59,7 @@ function paint(theme: 'light' | 'dark'): Paint {
   const t = THEME_HEX[theme]
   const level: ExpressionSpecification = ['get', 'level']
   return {
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 2.6, 12, 4, 14, 5.5],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 1.4, 10, 2.6, 12, 4, 14, 5.5],
     'circle-color': [
       'case',
       ['get', 'paused'],
@@ -79,7 +79,7 @@ function paint(theme: 'light' | 'dark'): Paint {
       t.ink,
       t.surface,
     ],
-    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1.2, 13, 1.8],
+    'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 0.8, 10, 1.2, 13, 1.8],
   }
 }
 

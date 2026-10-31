@@ -101,7 +101,7 @@ function layers(theme: MapTheme): LayerSpecification[] {
       paint: {
         'line-color': c.glow,
         'line-opacity': 0.22,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 9, 5, 14, 12],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 8, 3, 9, 5, 14, 12],
         'line-blur': 3,
       },
     },
@@ -113,7 +113,7 @@ function layers(theme: MapTheme): LayerSpecification[] {
       layout: { 'line-join': 'round' },
       paint: {
         'line-color': c.city,
-        'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 14, 3],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 8, 1.2, 9, 1.6, 14, 3],
       },
     },
   ]
@@ -140,7 +140,7 @@ function labelLayers(theme: MapTheme): LayerSpecification[] {
           { 'font-scale': 0.6, 'text-font': ['literal', [FONT_REGULAR]] },
         ],
         'text-font': [FONT_SEMIBOLD],
-        'text-size': ['interpolate', ['linear'], ['zoom'], 9, 13, 11, 18],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 8, 10, 9, 13, 11, 18],
         'text-letter-spacing': 0.04,
         'text-line-height': 1.1,
         'text-max-width': 12,

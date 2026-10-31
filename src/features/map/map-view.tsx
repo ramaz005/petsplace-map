@@ -188,7 +188,8 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
           style: createMapStyle(useMapStore.getState().theme),
           center: [DEMO_USER_LOCATION.lon, DEMO_USER_LOCATION.lat],
           zoom: 14.3,
-          minZoom: 10,
+          // До 8: видно всю Москву с областью вокруг
+          minZoom: 8,
           maxZoom: 18.5,
           dragRotate: false,
           pitchWithRotate: false,
