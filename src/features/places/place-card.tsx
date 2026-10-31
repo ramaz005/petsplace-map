@@ -1,7 +1,7 @@
 import { CalendarDays, CircleAlert, Heart, Star, TicketPercent, Users } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { PlaceResult } from '@/lib/filters'
-import { formatDistance, walkingMinutes } from '@/lib/geo'
+import { formatDistance, formatTravel, isWalkable } from '@/lib/geo'
 import { DOGS, plural } from '@/lib/plural'
 import { openStatus } from '@/lib/time'
 import { useActivePet, useMapStore } from '@/store/map-store'
@@ -119,7 +119,8 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
             {place.source === 'demo' && <span className="font-medium text-ink-2">Пример · </span>}
             {/* У клиник и зоомагазинов тип и так понятен по иконке */}
             {showSubtype && `${SUBTYPE_LABEL[place.subtype]} · `}
-            {formatDistance(distance)} ·{' '}
+            {/* Далёкое место: километры уже стоят справа */}
+            {isWalkable(distance) && `${formatDistance(distance)} · `}
             <span className={statusOk ? 'text-brand-text' : ''}>{statusText}</span>
           </span>
           {note && (
@@ -135,8 +136,8 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
           )}
         </span>
         <span className="nums shrink-0 pt-0.5 text-right text-[13px] leading-tight text-ink-3">
-          {walkingMinutes(distance)} мин
-          <span className="block text-[11px]">пешком</span>
+          {formatTravel(distance)}
+          {isWalkable(distance) && <span className="block text-[11px]">пешком</span>}
         </span>
       </button>
     </li>

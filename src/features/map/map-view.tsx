@@ -20,6 +20,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { DEMO_USER_LOCATION, LOST_PETS, PLACES } from '@/data/places'
+import type { Place } from '@/data/types'
 import { distanceMeters, formatDistance } from '@/lib/geo'
 import { plural } from '@/lib/plural'
 import { nearestAlwaysOpenClinic, type PlaceResult } from '@/lib/filters'
@@ -29,13 +30,68 @@ import { createMapStyle } from './petsplace-style'
 import { syncOverlays } from './overlays'
 import { createHazardElement, createWalkStopElement } from './dom-markers'
 import { LostPin, PlacePin, UserDot } from './pins'
+import { PLACE_DOTS_LAYER, syncPlaceDots } from './place-dots'
 
 /** Если стиль подложки не пришёл за это время, показываем сообщение, а не пустой экран */
 const BASEMAP_TIMEOUT_MS = 12_000
-/** Ниже этого зума пины превращаются в точки */
-const FAR_ZOOM = 13.6
+/** Ниже этого зума места — точки слоя карты, выше — пины ближайших мест в кадре */
+const FAR_ZOOM = 13
+/** Сколько пинов держим на карте одновременно: остальные места в кадре остаются точками */
+const MAX_PINS_DESKTOP = 220
+const MAX_PINS_PHONE = 120
+
+const PLACE_BY_ID = new Map(PLACES.map((p) => [p.id, p]))
+
+interface ViewBox {
+  west: number
+  south: number
+  east: number
+  north: number
+  zoom: number
+}
+
+/** Места, которые рисуем пинами: в кадре с запасом, ближе к центру — первыми */
+function pinnedPlaces(
+  results: PlaceResult[],
+  view: ViewBox | null,
+  limit: number,
+  selectedId: string | null,
+): Place[] {
+  const pinned: Place[] = []
+  if (view && view.zoom >= FAR_ZOOM) {
+    const padX = (view.east - view.west) * 0.2
+    const padY = (view.north - view.south) * 0.2
+    const cx = (view.west + view.east) / 2
+    const cy = (view.south + view.north) / 2
+    const inView = results
+      .map((r) => r.place)
+      .filter(
+        (p) =>
+          p.lon > view.west - padX &&
+          p.lon < view.east + padX &&
+          p.lat > view.south - padY &&
+          p.lat < view.north + padY,
+      )
+    inView.sort(
+      (a, b) => (a.lon - cx) ** 2 + (a.lat - cy) ** 2 - ((b.lon - cx) ** 2 + (b.lat - cy) ** 2),
+    )
+    pinned.push(...inView.slice(0, limit))
+  }
+  // Выбранное место видно всегда, даже издалека
+  const selected = selectedId ? PLACE_BY_ID.get(selectedId) : undefined
+  if (selected && !pinned.includes(selected) && results.some((r) => r.place.id === selectedId)) {
+    pinned.push(selected)
+  }
+  return pinned
+}
 /** Ширина плавающей панели на десктопе вместе с отступами: карта центрируется правее неё */
 export const DESKTOP_PANEL_INSET = 16 + 400 + 16
+
+/** Точки мест с текущей темой: id из hidden уже нарисованы пинами */
+function syncDots(map: MapLibreMap, places: Place[], hidden: string[]) {
+  syncPlaceDots(map, places, useMapStore.getState().theme)
+  map.setFilter(PLACE_DOTS_LAYER, ['!', ['in', ['get', 'id'], ['literal', hidden]]])
+}
 
 interface MarkerSlot {
   id: string
@@ -70,7 +126,9 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const [basemap, setBasemap] = useState<BasemapState>('loading')
   // DOM-контейнеры маркеров создаём один раз; к карте их привязывает эффект ниже
   const [slots] = useState(createMarkerSlots)
+  const [slotById] = useState(() => new Map(slots.places.map((slot) => [slot.id, slot])))
   const placeMarkersRef = useRef(new Map<string, Marker>())
+  const [view, setView] = useState<ViewBox | null>(null)
 
   const selectedId = useMapStore((s) => s.selectedId)
   const hoveredId = useMapStore((s) => s.hoveredId)
@@ -83,6 +141,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const toggleHazards = useMapStore((s) => s.toggleHazards)
   // Актуальные данные слоёв: нужны и в обработчике смены стиля, который живёт дольше рендера
   const overlaysRef = useRef({ route: walk?.route ?? null, hazards: showHazards ? hazards : [] })
+  const dotsRef = useRef<{ places: Place[]; hidden: string[] }>({ places: [], hidden: [] })
   const mode = useMapStore((s) => s.mode)
   const theme = useMapStore((s) => s.theme)
   const panelCollapsed = useMapStore((s) => s.panelCollapsed)
@@ -136,11 +195,35 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
           container.classList.toggle('zoom-far', current.getZoom() < FAR_ZOOM)
         syncZoomClass()
         current.on('zoom', syncZoomClass)
+        const syncView = () => {
+          const b = current.getBounds()
+          setView({
+            west: b.getWest(),
+            south: b.getSouth(),
+            east: b.getEast(),
+            north: b.getNorth(),
+            zoom: current.getZoom(),
+          })
+        }
+        current.on('load', syncView)
+        current.on('moveend', syncView)
         current.on('style.load', () => {
           // Смена темы пересоздаёт стиль: возвращаем наши слои поверх новой подложки
           syncOverlays(current, overlaysRef.current.route, overlaysRef.current.hazards)
+          syncDots(current, dotsRef.current.places, dotsRef.current.hidden)
           styleArrived = true
           setBasemap('ready')
+        })
+        // Точка издалека: открываем место, камера сама приблизит к нему
+        current.on('click', PLACE_DOTS_LAYER, (event) => {
+          const id: unknown = event.features?.[0]?.properties?.id
+          if (typeof id === 'string') useMapStore.getState().select(id)
+        })
+        current.on('mouseenter', PLACE_DOTS_LAYER, () => {
+          current.getCanvas().style.cursor = 'pointer'
+        })
+        current.on('mouseleave', PLACE_DOTS_LAYER, () => {
+          current.getCanvas().style.cursor = ''
         })
         current.on('error', (event) => {
           if (import.meta.env.DEV) console.warn('[map]', event.error)
@@ -150,6 +233,10 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
           // Клик по маркеру всплывает до карты: его не считаем кликом «мимо»
           const target = event.originalEvent.target
           if (target instanceof Element && target.closest('.maplibregl-marker')) return
+          const onDot =
+            current.getLayer(PLACE_DOTS_LAYER) &&
+            current.queryRenderedFeatures(event.point, { layers: [PLACE_DOTS_LAYER] }).length > 0
+          if (onDot) return
           useMapStore.getState().select(null)
           useMapStore.getState().selectLost(null)
           useMapStore.getState().selectHazard(null)
@@ -200,12 +287,6 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
         .setLngLat([lon, lat])
         .addTo(map)
 
-    const placeMarkers = new Map<string, Marker>()
-    slots.places.forEach((slot, index) => {
-      const place = PLACES[index]
-      // Острие капли на 1,25 px выше низа элемента: обводка
-      if (place) placeMarkers.set(slot.id, attach(slot, place.lon, place.lat, 'bottom', 1))
-    })
     const others = [
       ...slots.lost.flatMap((slot, index) => {
         const pet = LOST_PETS[index]
@@ -213,12 +294,57 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       }),
       attach(slots.user, DEMO_USER_LOCATION.lon, DEMO_USER_LOCATION.lat, 'center', 0),
     ]
-    placeMarkersRef.current = placeMarkers
+    const placeMarkers = placeMarkersRef.current
     return () => {
-      placeMarkersRef.current = new Map()
       for (const marker of [...placeMarkers.values(), ...others]) marker.remove()
+      placeMarkers.clear()
     }
   }, [map, slots])
+
+  // 4а. Пины мест: только ближайшие в кадре, остальные — точки слоя карты
+  const pinned = pinnedPlaces(
+    results,
+    view,
+    isDesktop ? MAX_PINS_DESKTOP : MAX_PINS_PHONE,
+    selectedId,
+  )
+  const pinnedKey = pinned.map((p) => p.id).join(',')
+  useEffect(() => {
+    if (!map) return
+    const ids = pinnedKey ? pinnedKey.split(',') : []
+    const wanted = new Set(ids)
+    const markers = placeMarkersRef.current
+    for (const [id, marker] of markers) {
+      if (!wanted.has(id)) {
+        marker.remove()
+        markers.delete(id)
+      }
+    }
+    for (const id of ids) {
+      const slot = slotById.get(id)
+      const place = PLACE_BY_ID.get(id)
+      if (!slot || !place || markers.has(id)) continue
+      // Острие капли на 1,25 px выше низа элемента: обводка
+      markers.set(
+        id,
+        new Marker({ element: slot.element, anchor: 'bottom', offset: [0, 1] })
+          .setLngLat([place.lon, place.lat])
+          .addTo(map),
+      )
+    }
+  }, [map, pinnedKey, slotById])
+
+  // 4д. Точки мест: все результаты фильтров, кроме тех, что сейчас пины
+  const dotPlaces = results.map((r) => r.place)
+  useEffect(() => {
+    dotsRef.current = { places: dotPlaces, hidden: pinnedKey ? pinnedKey.split(',') : [] }
+    if (!map || !map.getLayer('background')) return
+    try {
+      syncDots(map, dotsRef.current.places, dotsRef.current.hidden)
+    } catch {
+      /* стиль ещё грузится — точки добавит обработчик style.load */
+    }
+  }, [map, dotPlaces, pinnedKey, theme])
 
   // 4б. Зоны опасностей и линия прогулки
   useEffect(() => {
@@ -273,7 +399,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       if (id === hoveredId) marker.addClassName('marker-hover')
       else marker.removeClassName('marker-hover')
     }
-  }, [map, selectedId, hoveredId])
+  }, [map, selectedId, hoveredId, pinnedKey])
 
   // 6. Камера: к выбранному месту, в центр видимой части карты
   useEffect(() => {
@@ -327,7 +453,31 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     })
   }, [map, mode, topResultIds, padLeft, padTop, padBottom, isDesktop])
 
-  const visibleIds = new Set(results.map((r) => r.place.id))
+  // 8. Поиск: камера на найденные места — набрали «Хамовники», карта показывает район
+  const query = useMapStore((s) => s.filters.query.trim())
+  let searchBox = ''
+  if (query && results.length > 0) {
+    let [w, s, e, n] = [180, 90, -180, -90]
+    for (const { place } of results) {
+      w = Math.min(w, place.lon)
+      e = Math.max(e, place.lon)
+      s = Math.min(s, place.lat)
+      n = Math.max(n, place.lat)
+    }
+    searchBox = [w, s, e, n].map((v) => v.toFixed(4)).join(',')
+  }
+  useEffect(() => {
+    if (!map || !searchBox) return
+    const [w = 0, s = 0, e = 0, n = 0] = searchBox.split(',').map(Number)
+    map.setPadding({ left: padLeft, right: 0, top: padTop, bottom: padBottom })
+    map.fitBounds(
+      [
+        [w, s],
+        [e, n],
+      ],
+      { padding: isDesktop ? 80 : 40, maxZoom: 15.4, duration: 700 },
+    )
+  }, [map, searchBox, padLeft, padTop, padBottom, isDesktop])
 
   const focusNearestEmergency = () => {
     const clinic = nearestAlwaysOpenClinic(PLACES, DEMO_USER_LOCATION)
@@ -373,9 +523,9 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       )}
 
       {/* Порталы маркеров */}
-      {slots.places.map((slot) => {
-        const place = PLACES.find((p) => p.id === slot.id)
-        if (!place || !visibleIds.has(place.id)) return null
+      {pinned.map((place) => {
+        const slot = slotById.get(place.id)
+        if (!slot) return null
         return createPortal(
           <PlacePin
             place={place}

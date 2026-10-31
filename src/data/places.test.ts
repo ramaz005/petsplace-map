@@ -8,13 +8,21 @@ const real = PLACES.filter((p) => p.source === 'osm')
 const demo = PLACES.filter((p) => p.source === 'demo')
 
 describe('данные карты', () => {
-  it('настоящие места из OpenStreetMap лежат вокруг точки показа', () => {
+  it('настоящие места из OpenStreetMap — по всей Москве и только в ней', () => {
     expect(real.length).toBe(OSM_PLACES.length)
-    expect(real.length).toBeGreaterThan(40)
+    expect(real.length).toBeGreaterThan(1000)
     for (const place of real) {
-      expect(place.osmId).toMatch(/^(node|way)\/\d+$/)
-      expect(distanceMeters(DEMO_USER_LOCATION, place)).toBeLessThan(4000)
+      expect(place.osmId).toMatch(/^(node|way|relation)\/\d+$/)
+      expect(place.district, place.name).toBeTruthy()
+      // Москва с Новой Москвой и Зеленоградом укладывается в этот прямоугольник
+      expect(place.lat).toBeGreaterThan(55.1)
+      expect(place.lat).toBeLessThan(56.1)
+      expect(place.lon).toBeGreaterThan(36.8)
+      expect(place.lon).toBeLessThan(38)
     }
+    // Есть места и в центре, и на окраинах, а не только вокруг точки показа
+    const far = real.filter((p) => distanceMeters(DEMO_USER_LOCATION, p) > 15_000)
+    expect(far.length).toBeGreaterThan(200)
   })
 
   it('у настоящих мест нет выдуманного: акций, рейтингов, отметок о проверке', () => {

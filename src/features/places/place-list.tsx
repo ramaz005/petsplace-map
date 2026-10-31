@@ -1,8 +1,12 @@
 import { Heart, SearchX } from 'lucide-react'
+import { useState } from 'react'
 import type { PlaceResult } from '@/lib/filters'
 import { PLACES_WORD, plural } from '@/lib/plural'
 import { useMapStore } from '@/store/map-store'
 import { PlaceCard } from './place-card'
+
+/** Сколько карточек показываем сразу: по всей Москве мест тысячи, ближние важнее */
+const PAGE = 40
 
 interface PlaceListProps {
   results: PlaceResult[]
@@ -14,6 +18,10 @@ export function PlaceList({ results, minutes }: PlaceListProps) {
   const resetFilters = useMapStore((s) => s.resetFilters)
   const favoritesOnly = useMapStore((s) => s.filters.favoritesOnly)
   const setFilter = useMapStore((s) => s.setFilter)
+  // Новый набор результатов — снова первая страница
+  const listKey = `${results.length}:${results[0]?.place.id ?? ''}`
+  const [paging, setPaging] = useState({ key: listKey, limit: PAGE })
+  const limit = paging.key === listKey ? paging.limit : PAGE
 
   // Пустое избранное — не «ошибка фильтров», а подсказка, как его наполнить
   if (results.length === 0 && favoritesOnly) {
@@ -75,10 +83,19 @@ export function PlaceList({ results, minutes }: PlaceListProps) {
             </span>
           </p>
           <ul className="-mx-3 flex flex-col">
-            {real.map((result) => (
+            {real.slice(0, limit).map((result) => (
               <PlaceCard key={result.place.id} result={result} minutes={minutes} />
             ))}
           </ul>
+          {real.length > limit && (
+            <button
+              type="button"
+              onClick={() => setPaging({ key: listKey, limit: limit + PAGE })}
+              className="press mt-2 h-10 w-full rounded-full bg-surface-2 text-[14px] font-semibold text-ink"
+            >
+              Показать ещё {Math.min(PAGE, real.length - limit)}
+            </button>
+          )}
         </div>
       )}
       {examples.length > 0 && (

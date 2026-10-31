@@ -42,6 +42,12 @@ export type OpeningHours =
 /** Откуда место: настоящее из OpenStreetMap или пример для показа возможностей карты */
 export type PlaceSource = 'osm' | 'demo'
 
+/**
+ * Уровень проверки: 0 — из открытых данных, 1 — сверено по сайту, 2 — проверено звонком,
+ * 3 — проверено на месте. На карте уровень виден по заливке пина
+ */
+export type VerificationLevel = 0 | 1 | 2 | 3
+
 export type PetKind = 'dog' | 'cat'
 
 export interface PetRules {
@@ -110,6 +116,12 @@ export interface Place {
   source: PlaceSource
   /** Объект в OpenStreetMap, например node/123 */
   osmId?: string
+  /** Район Москвы: «Останкинский район», «район Марьино» */
+  district?: string
+  /** Административный округ */
+  okrug?: string
+  /** Уровень проверки. Не задан — из открытых данных у мест OSM, «проверено» у примеров */
+  level?: VerificationLevel
   /** Дата проверки звонком или визитом, ISO. Нет — данные ещё не проверены */
   verifiedAt?: string
 }

@@ -4,7 +4,8 @@ import { PawIcon } from '@/components/icons/pp-icons'
 import { DEMO_USER_LOCATION } from '@/data/places'
 import type { LostPet, Place } from '@/data/types'
 import { CATEGORY_META } from '@/features/places/place-meta'
-import { distanceMeters, walkingMinutes } from '@/lib/geo'
+import { placeLevel } from '@/lib/level'
+import { distanceMeters, formatTravel } from '@/lib/geo'
 
 /** Капля с хвостом: круг r=17 и острие, которое указывает точно в координату */
 const PIN_PATH = 'M20 45.5 14.75 35.17A17 17 0 1 1 25.25 35.17Z'
@@ -21,13 +22,13 @@ interface PlacePinProps {
 export function PlacePin({ place, selected, hovered, onSelect, onHover }: PlacePinProps) {
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
-  const minutes = walkingMinutes(distanceMeters(DEMO_USER_LOCATION, place))
+  const travel = formatTravel(distanceMeters(DEMO_USER_LOCATION, place))
   return (
     <div className="relative">
       {(selected || hovered) && (
         <span className="pin-label">
           <span className="truncate text-[13px] font-semibold text-ink">{place.name}</span>
-          <span className="nums shrink-0 text-[12px] text-ink-3">{minutes} мин</span>
+          <span className="nums shrink-0 text-[12px] text-ink-3">{travel}</span>
         </span>
       )}
       <button
@@ -36,6 +37,7 @@ export function PlacePin({ place, selected, hovered, onSelect, onHover }: PlaceP
         style={{ '--pin-color': meta.color } as CSSProperties}
         data-selected={selected}
         data-hovered={hovered}
+        data-level={placeLevel(place)}
         aria-label={`${place.name}. ${meta.label}${place.partner ? '. Партнёр PetsPlace' : ''}`}
         aria-pressed={selected}
         onClick={onSelect}

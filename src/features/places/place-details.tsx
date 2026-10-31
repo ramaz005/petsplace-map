@@ -29,7 +29,7 @@ import { HAZARD_META } from '@/data/hazards'
 import { adLabel } from '@/lib/ad-label'
 import { hasService, petFit, VACCINATION_SERVICE } from '@/lib/filters'
 import { formatHoursAgo, hazardsNear } from '@/lib/hazards'
-import { distanceMeters, formatDistance, walkingMinutes } from '@/lib/geo'
+import { distanceMeters, formatDistance, formatTravel } from '@/lib/geo'
 import { phoneHref, yandexRouteUrl } from '@/lib/links'
 import { DAYS, DOGS, plural, REVIEWS } from '@/lib/plural'
 import { formatHours, openStatus } from '@/lib/time'
@@ -158,11 +158,11 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
           href={yandexRouteUrl(place)}
           target="_blank"
           rel="noreferrer"
-          aria-label={`Маршрут пешком, ${walkingMinutes(distance)} мин`}
+          aria-label={`Маршрут, ${formatTravel(distance)}`}
           className="press flex h-[68px] flex-col items-center justify-center gap-1 rounded-md bg-primary text-on-primary hover:bg-primary-hover"
         >
           <Navigation size={19} strokeWidth={1.9} aria-hidden />
-          <span className="nums text-[12px] font-semibold">{walkingMinutes(distance)} мин</span>
+          <span className="nums text-[12px] font-semibold">{formatTravel(distance)}</span>
         </a>
         {place.phone && (
           <ActionTile href={phoneHref(place.phone)} label="Позвонить">
@@ -193,7 +193,10 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
       <dl className="mt-5 divide-y divide-line/70 text-[14px]">
         <InfoRow icon={<MapPin size={17} strokeWidth={1.75} aria-hidden />} label="Адрес">
           {place.address}
-          <span className="nums block text-ink-3">{formatDistance(distance)} от вас</span>
+          <span className="nums block text-ink-3">
+            {place.district ? `${place.district} · ` : ''}
+            {formatDistance(distance)} от вас
+          </span>
         </InfoRow>
         <InfoRow icon={<Clock size={17} strokeWidth={1.75} aria-hidden />} label="Часы работы">
           {place.event

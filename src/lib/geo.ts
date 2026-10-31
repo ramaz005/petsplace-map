@@ -24,3 +24,13 @@ export function formatDistance(meters: number): string {
 export function walkingMinutes(meters: number): number {
   return Math.max(1, Math.round(meters / WALK_SPEED_M_PER_MIN))
 }
+
+/** Дальше часа пешком минуты ничего не говорят: на другом конце Москвы показываем километры */
+export function isWalkable(meters: number): boolean {
+  return walkingMinutes(meters) <= 60
+}
+
+/** «12 мин» для места рядом, «10,6 км» для далёкого */
+export function formatTravel(meters: number): string {
+  return isWalkable(meters) ? `${walkingMinutes(meters)}\u00a0мин` : formatDistance(meters)
+}

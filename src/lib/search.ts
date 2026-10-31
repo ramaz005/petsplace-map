@@ -185,7 +185,14 @@ export function matchesQuery(place: Place, query: string, extraText: string[] = 
     .filter((w) => w && !STOP_WORDS.has(w))
   if (words.length === 0) return true
   const text = normalize(
-    [place.name, place.address, ...(place.services ?? []), ...extraText].join(' '),
+    [
+      place.name,
+      place.address,
+      place.district ?? '',
+      place.okrug ?? '',
+      ...(place.services ?? []),
+      ...extraText,
+    ].join(' '),
   )
   const textWords = text.split(/\s+/).filter(Boolean)
   return words.every((word) => conceptMatches(word, place) || textMatches(word, textWords, text))

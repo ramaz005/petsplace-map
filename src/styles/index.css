@@ -319,6 +319,35 @@
     left: 11px;
     color: oklch(100% 0 0);
   }
+
+  /* Уровень проверки — плотность заливки. 0: пунктирный контур, пин меньше; 1: светлая заливка.
+     Выбранный пин всегда сплошной, чтобы не терялся */
+  .pin[data-level='0'] {
+    scale: 0.86;
+  }
+  .pin[data-level='0'] .pin-shape {
+    fill: var(--color-surface);
+    stroke: var(--pin-color);
+    stroke-width: 2;
+    stroke-dasharray: 3.4 2.6;
+  }
+  .pin[data-level='1'] .pin-shape {
+    fill: color-mix(in oklab, var(--pin-color) 24%, var(--color-surface));
+    stroke: var(--pin-color);
+    stroke-width: 2;
+  }
+  .pin[data-level='0'] .pin-glyph,
+  .pin[data-level='1'] .pin-glyph {
+    color: var(--pin-color);
+  }
+  .pin[data-level='0'][data-selected='true'] .pin-shape {
+    fill: var(--pin-color);
+    stroke: var(--pin-ring);
+    stroke-dasharray: none;
+  }
+  .pin[data-level='0'][data-selected='true'] .pin-glyph {
+    color: oklch(100% 0 0);
+  }
   .pin-badge {
     position: absolute;
     top: -3px;
