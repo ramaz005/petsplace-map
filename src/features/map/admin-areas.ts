@@ -80,18 +80,6 @@ function layers(theme: MapTheme): LayerSpecification[] {
       },
     },
     {
-      id: 'pp-admin-okrug-line',
-      type: 'line',
-      source: SOURCE,
-      filter: kind('okrug'),
-      layout: { 'line-join': 'round' },
-      paint: {
-        'line-color': c.ink,
-        'line-opacity': ['interpolate', ['linear'], ['zoom'], 9, 0.35, 13, 0.45],
-        'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.9, 13, 1.8, 16, 2.4],
-      },
-    },
-    {
       // Мягкое свечение вдоль границы города
       id: 'pp-admin-city-glow',
       type: 'line',

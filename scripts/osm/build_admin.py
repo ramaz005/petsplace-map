@@ -5,7 +5,7 @@
   python3 scripts/osm/build_admin.py moscow-latest.osm.pbf public/data/moscow-admin.json
 
 Одна коллекция GeoJSON, слой на карте выбирает объекты по свойству kind:
-  mask — всё вокруг города (приглушаем), city — граница города, okrug / district — границы,
+  mask — всё вокруг города (приглушаем), city — граница города, district — границы районов,
   okrug-label / district-label — точки подписей.
 Данные © участники OpenStreetMap, лицензия ODbL.
 """
@@ -86,8 +86,7 @@ for name, geom in sorted(h.items['5']):
     if not geom.intersects(city):
         continue
     short = name.replace(' административный округ', '')
-    features.append({'type': 'Feature', 'properties': {'kind': 'okrug', 'name': name},
-                     'geometry': rounded(geom, 0.0004)})
+    # Границы округов не рисуем — только подписи
     pt = label_point(geom)
     features.append({'type': 'Feature',
                      'properties': {'kind': 'okrug-label', 'abbr': ABBR.get(short, short), 'name': short},
@@ -107,5 +106,5 @@ for name, geom in sorted(h.items['8']):
 
 with open(OUT, 'w') as f:
     json.dump({'type': 'FeatureCollection', 'features': features}, f, ensure_ascii=False, separators=(',', ':'))
-okrugs = sum(1 for x in features if x['properties']['kind'] == 'okrug')
+okrugs = sum(1 for x in features if x['properties']['kind'] == 'okrug-label')
 print(f'Готово: {OUT} — округов {okrugs}, районов {districts}', file=sys.stderr)
