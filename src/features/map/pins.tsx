@@ -1,10 +1,10 @@
-import { Star } from 'lucide-react'
+import { Check, Star } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { PawIcon } from '@/components/icons/pp-icons'
 import { DEMO_USER_LOCATION } from '@/data/places'
 import type { LostPet, Place } from '@/data/types'
 import { CATEGORY_META } from '@/features/places/place-meta'
-import { placeLevel } from '@/lib/level'
+import { LEVEL_LABEL, placeLevel, placeStatus } from '@/lib/level'
 import { distanceMeters, formatTravel } from '@/lib/geo'
 
 /** Капля с хвостом: круг r=17 и острие, которое указывает точно в координату */
@@ -18,10 +18,15 @@ interface PlacePinProps {
   onHover: (hovered: boolean) => void
 }
 
-/** Пин места: иконка категории и время пешком, у партнёра — маленькая звезда */
+/**
+ * Пин места: цвет — категория, плотность заливки — уровень проверки, галочка — проверено на месте.
+ * Звезда партнёра — отдельно и на уровень не влияет. Временно закрытое место — серое
+ */
 export function PlacePin({ place, selected, hovered, onSelect, onHover }: PlacePinProps) {
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
+  const level = placeLevel(place)
+  const status = placeStatus(place)
   const travel = formatTravel(distanceMeters(DEMO_USER_LOCATION, place))
   return (
     <div className="relative">
@@ -37,8 +42,17 @@ export function PlacePin({ place, selected, hovered, onSelect, onHover }: PlaceP
         style={{ '--pin-color': meta.color } as CSSProperties}
         data-selected={selected}
         data-hovered={hovered}
-        data-level={placeLevel(place)}
-        aria-label={`${place.name}. ${meta.label}${place.partner ? '. Партнёр PetsPlace' : ''}`}
+        data-level={level}
+        data-status={status}
+        aria-label={[
+          place.name,
+          meta.label,
+          LEVEL_LABEL[level].full,
+          status === 'paused' && 'Временно не работает',
+          place.partner && 'Партнёр PetsPlace',
+        ]
+          .filter(Boolean)
+          .join('. ')}
         aria-pressed={selected}
         onClick={onSelect}
         onPointerEnter={(event) => event.pointerType === 'mouse' && onHover(true)}
@@ -50,6 +64,11 @@ export function PlacePin({ place, selected, hovered, onSelect, onHover }: PlaceP
           <path d={PIN_PATH} />
         </svg>
         <Icon className="pin-glyph" size={18} strokeWidth={2} />
+        {level === 3 && (
+          <span className="pin-check">
+            <Check size={9} strokeWidth={3.2} aria-hidden />
+          </span>
+        )}
         {place.partner && (
           <span className="pin-badge">
             <Star size={9} fill="currentColor" strokeWidth={0} aria-hidden />
@@ -98,6 +117,42 @@ export function UserDot() {
     <span className="relative grid size-7 place-items-center" aria-label="Вы здесь" role="img">
       <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand/45" aria-hidden />
       <span className="relative size-[18px] rounded-full bg-brand shadow-2 ring-[3px] ring-[var(--pin-ring)]" />
+    </span>
+  )
+}
+
+interface LegendPinProps {
+  level: 0 | 1 | 2 | 3
+  partner?: boolean
+  paused?: boolean
+}
+
+/** Маленький пин клиники для легенды: те же классы, что у настоящих пинов */
+export function LegendPin({ level, partner, paused }: LegendPinProps) {
+  const meta = CATEGORY_META.clinic
+  const Icon = meta.icon
+  return (
+    <span
+      className="pin legend-pin"
+      style={{ '--pin-color': meta.color } as CSSProperties}
+      data-level={level}
+      data-status={paused ? 'paused' : 'open'}
+      aria-hidden
+    >
+      <svg className="pin-shape" viewBox="0 0 40 48">
+        <path d={PIN_PATH} />
+      </svg>
+      <Icon className="pin-glyph" size={18} strokeWidth={2} />
+      {level === 3 && (
+        <span className="pin-check">
+          <Check size={9} strokeWidth={3.2} />
+        </span>
+      )}
+      {partner && (
+        <span className="pin-badge">
+          <Star size={9} fill="currentColor" strokeWidth={0} />
+        </span>
+      )}
     </span>
   )
 }

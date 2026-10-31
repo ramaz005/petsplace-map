@@ -1,5 +1,6 @@
 import type { LngLat, Pet, Place, PlaceCategory } from '@/data/types'
 import { distanceMeters } from './geo'
+import { isPaused, isVerified } from './level'
 import { matchesQuery } from './search'
 import { isOpenAt } from './time'
 
@@ -15,6 +16,8 @@ export interface PlaceFilters {
   partnersOnly: boolean
   fitsPet: boolean
   favoritesOnly: boolean
+  /** Только проверенные звонком или на месте: уровни 2–3 */
+  verifiedOnly: boolean
   /** Только места с этой услугой. Пользователь не выбирает её сам: ставит режим «к прививке» */
   service: string | null
 }
@@ -26,6 +29,7 @@ export const DEFAULT_FILTERS: PlaceFilters = {
   partnersOnly: false,
   fitsPet: false,
   favoritesOnly: false,
+  verifiedOnly: false,
   service: null,
 }
 
@@ -104,12 +108,26 @@ export function filterPlaces(
     if (!matchesQuery(place, filters.query)) continue
     if (filters.partnersOnly && !place.partner) continue
     if (filters.favoritesOnly && !ctx.favorites?.includes(place.id)) continue
+    if (filters.verifiedOnly && !isVerified(place)) continue
+    // Временно закрытое — не в подборе к прививке
+    if (filters.service && isPaused(place)) continue
     // У события часы действуют только в дни проведения: в будни «Открыто сейчас» его не показывает
-    const isOpen = !place.event && isOpenAt(place.hours, ctx.minutes, ctx.weekday)
+    const isOpen =
+      !place.event && !isPaused(place) && isOpenAt(place.hours, ctx.minutes, ctx.weekday)
     if (filters.openNow && !isOpen) continue
     const fit = petFit(place, ctx.pet)
     if (filters.fitsPet && !fit.fits) continue
+    // «Подходит питомцу» про заведение можно утверждать, только если условия проверены звонком
+    if (filters.fitsPet && place.category === 'petfriendly' && !isVerified(place)) continue
     results.push({ place, distance: distanceMeters(ctx.origin, place), fit, isOpen })
+  }
+  // К прививке: сначала проверенные клиники, где услуга подтверждена, потом остальные по расстоянию
+  if (filters.service) {
+    const service = filters.service
+    const confirmed = (p: Place) => isVerified(p) && hasService(p, service)
+    return results.sort(
+      (a, b) => Number(confirmed(b.place)) - Number(confirmed(a.place)) || a.distance - b.distance,
+    )
   }
   return results.sort((a, b) => a.distance - b.distance)
 }
@@ -150,14 +168,18 @@ export function countByCategory(
   return counts
 }
 
-/** Ближайшая круглосуточная клиника — для кнопки «24/7» */
+/**
+ * Ближайшая круглосуточная клиника — для кнопки «24/7». Сначала среди проверенных звонком или на месте;
+ * если таких нет, — из открытых данных, и интерфейс просит позвонить перед выездом
+ */
 export function nearestAlwaysOpenClinic(
   places: readonly Place[],
   origin: LngLat,
 ): Place | undefined {
-  return places
-    .filter((p) => p.category === 'clinic' && p.hours.kind === 'always')
-    .sort((a, b) => distanceMeters(origin, a) - distanceMeters(origin, b))[0]
+  const candidates = places
+    .filter((p) => p.category === 'clinic' && p.hours.kind === 'always' && !isPaused(p))
+    .sort((a, b) => distanceMeters(origin, a) - distanceMeters(origin, b))
+  return candidates.find(isVerified) ?? candidates[0]
 }
 
 /** Сколько клиник в радиусе могут оказать услугу — подсказка в напоминании о прививке */
@@ -170,6 +192,7 @@ export function countClinicsWithService(
   return places.filter(
     (p) =>
       p.category === 'clinic' &&
+      !isPaused(p) &&
       mayOfferService(p, service) &&
       distanceMeters(origin, p) <= radiusM,
   ).length

@@ -140,6 +140,13 @@ export function ToggleChips() {
         Открыто сейчас
       </Chip>
       <Chip
+        pressed={filters.verifiedOnly}
+        onClick={() => setFilter('verifiedOnly', !filters.verifiedOnly)}
+        icon={checkIcon(filters.verifiedOnly)}
+      >
+        Только проверенные
+      </Chip>
+      <Chip
         pressed={filters.partnersOnly}
         onClick={() => setFilter('partnersOnly', !filters.partnersOnly)}
         icon={checkIcon(filters.partnersOnly) ?? <Dot color="var(--color-partner)" />}

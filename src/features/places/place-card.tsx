@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { PlaceResult } from '@/lib/filters'
 import { formatDistance, formatTravel, isWalkable } from '@/lib/geo'
 import { DOGS, plural } from '@/lib/plural'
+import { LEVEL_LABEL, placeLevel, placeStatus } from '@/lib/level'
 import { openStatus } from '@/lib/time'
 import { useActivePet, useMapStore } from '@/store/map-store'
 import { ACCESS_LABEL, CATEGORY_META, SUBTYPE_LABEL } from './place-meta'
@@ -28,9 +29,17 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
   const status = openStatus(place.hours, minutes)
   const dogsNow = (place.park?.dogsNow ?? 0) + (checkedIn ? 1 : 0)
   const showSubtype = place.category === 'petfriendly' || place.category === 'park'
+  const level = placeLevel(place)
+  const work = placeStatus(place)
   // У события вместо «открыто/закрыто» — даты проведения
-  const statusText = place.event?.dateLabel ?? status.label
-  const statusOk = place.event ? true : status.isOpen
+  const statusText =
+    place.event?.dateLabel ??
+    (work === 'paused'
+      ? 'Временно не работает'
+      : work === 'checking'
+        ? 'Уточняем, работает ли'
+        : status.label)
+  const statusOk = place.event ? true : work === 'open' && status.isOpen
   const parkFacts = place.park
     ? [
         dogsNow > 0 && `Сейчас ${dogsNow} ${plural(dogsNow, DOGS)}`,
@@ -88,7 +97,8 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
         }`}
       >
         <span
-          className="grid size-11 shrink-0 place-items-center rounded-[14px]"
+          className="list-tile grid size-11 shrink-0 place-items-center rounded-[14px]"
+          data-level={level}
           style={{ background: meta.tint, color: meta.color }}
         >
           <Icon size={22} duotone />
@@ -96,6 +106,12 @@ export function PlaceCard({ result, minutes }: PlaceCardProps) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-[15px] leading-snug font-semibold">{place.name}</span>
+            {/* Уровень 0 виден по пунктирной плитке, проверенные подписаны словом */}
+            {level > 0 && (
+              <span className="level-chip level-chip-sm shrink-0" data-level={level}>
+                {LEVEL_LABEL[level].short}
+              </span>
+            )}
             {isFavorite && (
               <Heart
                 size={13}

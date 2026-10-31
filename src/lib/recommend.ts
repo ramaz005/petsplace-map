@@ -87,6 +87,7 @@ export function recommendPlaces(
   const results: Recommendation[] = []
   for (const place of places) {
     if (!WALK_CATEGORIES.has(place.category) || favoriteIds.includes(place.id)) continue
+    if (place.status === 'paused') continue
     if (!petFit(place, pet).fits) continue
     const signals = [...breedSignals(place, pet), ...favoriteSignals(place, favorites)]
     const distance = distanceMeters(origin, place)

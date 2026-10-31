@@ -7,7 +7,9 @@ import {
 } from 'maplibre-gl'
 import {
   Ambulance,
+  Info,
   LocateFixed,
+  X,
   Maximize2,
   Minimize2,
   Minus,
@@ -24,12 +26,13 @@ import type { Place } from '@/data/types'
 import { distanceMeters, formatDistance } from '@/lib/geo'
 import { plural } from '@/lib/plural'
 import { nearestAlwaysOpenClinic, type PlaceResult } from '@/lib/filters'
+import { isVerified } from '@/lib/level'
 import { useMapStore } from '@/store/map-store'
 import { configureMaplibreWorker } from './maplibre-worker'
 import { createMapStyle } from './petsplace-style'
 import { syncOverlays } from './overlays'
 import { createHazardElement, createWalkStopElement } from './dom-markers'
-import { LostPin, PlacePin, UserDot } from './pins'
+import { LegendPin, LostPin, PlacePin, UserDot } from './pins'
 import { PLACE_DOTS_LAYER, syncPlaceDots } from './place-dots'
 
 /** Если стиль подложки не пришёл за это время, показываем сообщение, а не пустой экран */
@@ -129,6 +132,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
   const [slotById] = useState(() => new Map(slots.places.map((slot) => [slot.id, slot])))
   const placeMarkersRef = useRef(new Map<string, Marker>())
   const [view, setView] = useState<ViewBox | null>(null)
+  const [legendOpen, setLegendOpen] = useState(false)
 
   const selectedId = useMapStore((s) => s.selectedId)
   const hoveredId = useMapStore((s) => s.hoveredId)
@@ -325,12 +329,12 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       const place = PLACE_BY_ID.get(id)
       if (!slot || !place || markers.has(id)) continue
       // Острие капли на 1,25 px выше низа элемента: обводка
-      markers.set(
-        id,
-        new Marker({ element: slot.element, anchor: 'bottom', offset: [0, 1] })
-          .setLngLat([place.lon, place.lat])
-          .addTo(map),
-      )
+      const marker = new Marker({ element: slot.element, anchor: 'bottom', offset: [0, 1] })
+        .setLngLat([place.lon, place.lat])
+        .addTo(map)
+      // Проверенные места — поверх непроверенных соседей
+      if (isVerified(place)) marker.addClassName('marker-verified')
+      markers.set(id, marker)
     }
   }, [map, pinnedKey, slotById])
 
@@ -483,10 +487,14 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
     const clinic = nearestAlwaysOpenClinic(PLACES, DEMO_USER_LOCATION)
     if (!clinic) return
     openUrgent(clinic.id)
+    const where = `${formatDistance(distanceMeters(DEMO_USER_LOCATION, clinic))} от вас`
     pushToast({
       tone: 'info',
       title: `Круглосуточно: ${clinic.name}`,
-      description: `${formatDistance(distanceMeters(DEMO_USER_LOCATION, clinic))} от вас · ${clinic.phone ?? ''}`,
+      // Круглосуточный режим из открытых данных не проверен: просим позвонить
+      description: isVerified(clinic)
+        ? `${where} · ${clinic.phone ?? ''}`
+        : `${where} · Данные не проверены, позвоните перед выездом${clinic.phone ? `: ${clinic.phone}` : ''}`,
     })
   }
 
@@ -607,6 +615,17 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
               aria-hidden
             />
           </MapButton>
+          <MapButton
+            label={legendOpen ? 'Скрыть обозначения' : 'Что значат пины'}
+            onClick={() => setLegendOpen(!legendOpen)}
+          >
+            <Info
+              size={18}
+              strokeWidth={1.75}
+              className={legendOpen ? 'text-ink' : ''}
+              aria-hidden
+            />
+          </MapButton>
           <MapButton label="Показать, где я" onClick={() => useMapStore.getState().recenter()}>
             <LocateFixed size={18} strokeWidth={1.75} aria-hidden />
           </MapButton>
@@ -621,7 +640,22 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
             )}
           </MapButton>
         </div>
+        {legendOpen && isDesktop && <PinLegend onClose={() => setLegendOpen(false)} />}
       </div>
+
+      {/* На телефоне легенда — над картой слева от кнопок, не уходит под шторку */}
+      {legendOpen && !isDesktop && (
+        <div
+          className="absolute left-3 z-20 overflow-y-auto"
+          style={{
+            top: controlsTop,
+            right: 60,
+            maxHeight: `calc(100% - ${controlsTop + bottomInset + 16}px)`,
+          }}
+        >
+          <PinLegend onClose={() => setLegendOpen(false)} />
+        </div>
+      )}
 
       {/* Быстрые действия. На телефоне «Добавить место» живёт в шторке */}
       {!hideFabs && (
@@ -672,5 +706,68 @@ function MapButton({ label, onClick, children }: MapButtonProps) {
     >
       {children}
     </button>
+  )
+}
+
+const LEGEND: {
+  level: 0 | 1 | 2 | 3
+  partner?: boolean
+  paused?: boolean
+  title: string
+  note: string
+}[] = [
+  { level: 0, title: 'Из открытых данных', note: 'Название и адрес, не проверено' },
+  { level: 1, title: 'Сверено по сайту', note: 'Работает, часы, телефон' },
+  { level: 2, title: 'Проверено звонком', note: 'Услуги, круглосуточно, условия для питомцев' },
+  { level: 3, title: 'Проверено на месте', note: 'Плюс фото, вход, ограждение' },
+  {
+    level: 2,
+    partner: true,
+    title: 'Партнёр PetsPlace',
+    note: 'Предложение для вас, на проверку не влияет',
+  },
+  {
+    level: 2,
+    paused: true,
+    title: 'Временно не работает',
+    note: 'Не попадает в подборы и «Срочно 24/7»',
+  },
+]
+
+/** Подсказка «Что значат пины»: цвет — категория, плотность заливки — уровень проверки */
+function PinLegend({ onClose }: { onClose: () => void }) {
+  return (
+    <section
+      aria-label="Обозначения на карте"
+      className="hairline animate-pop w-full rounded-lg bg-surface p-3.5 shadow-3 lg:w-[300px]"
+    >
+      <div className="flex items-center justify-between">
+        <h3 className="text-[14px] font-semibold">Что значат пины</h3>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Закрыть обозначения"
+          className="grid size-7 place-items-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink"
+        >
+          <X size={16} strokeWidth={1.75} aria-hidden />
+        </button>
+      </div>
+      <p className="mt-0.5 text-[12px] leading-snug text-ink-3">
+        Цвет — категория места, плотность заливки — насколько проверены данные
+      </p>
+      <ul className="mt-2.5 flex flex-col gap-2">
+        {LEGEND.map((item) => (
+          <li key={item.title} className="flex items-center gap-2.5">
+            <span className="grid w-7 place-items-center">
+              <LegendPin level={item.level} partner={item.partner} paused={item.paused} />
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block text-[13px] font-semibold">{item.title}</span>
+              <span className="block text-[12px] text-ink-3">{item.note}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

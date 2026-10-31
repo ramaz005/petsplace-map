@@ -48,6 +48,12 @@ export type PlaceSource = 'osm' | 'demo'
  */
 export type VerificationLevel = 0 | 1 | 2 | 3
 
+/**
+ * Работает ли место. paused — подтвердили, что временно закрыто.
+ * checking — пришли сообщения о закрытии, уточняем; место не скрываем
+ */
+export type PlaceStatus = 'open' | 'paused' | 'checking'
+
 export type PetKind = 'dog' | 'cat'
 
 export interface PetRules {
@@ -122,6 +128,8 @@ export interface Place {
   okrug?: string
   /** Уровень проверки. Не задан — из открытых данных у мест OSM, «проверено» у примеров */
   level?: VerificationLevel
+  /** Не задан — работает */
+  status?: PlaceStatus
   /** Дата проверки звонком или визитом, ISO. Нет — данные ещё не проверены */
   verifiedAt?: string
 }

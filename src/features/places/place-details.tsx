@@ -1,6 +1,9 @@
 import {
   BadgeCheck,
   CalendarCheck,
+  Camera,
+  CircleDashed,
+  CirclePause,
   Database,
   Globe,
   Check,
@@ -27,6 +30,7 @@ import { DEMO_USER_LOCATION } from '@/data/places'
 import type { Place } from '@/data/types'
 import { HAZARD_META } from '@/data/hazards'
 import { adLabel } from '@/lib/ad-label'
+import { isVerified, LEVEL_LABEL, placeLevel, placeStatus } from '@/lib/level'
 import { hasService, petFit, VACCINATION_SERVICE } from '@/lib/filters'
 import { formatHoursAgo, hazardsNear } from '@/lib/hazards'
 import { distanceMeters, formatDistance, formatTravel } from '@/lib/geo'
@@ -46,6 +50,26 @@ const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   month: 'long',
   year: 'numeric',
 })
+/** «28 окт» для подписи уровня */
+const shortDate = (iso: string) =>
+  new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' })
+    .format(new Date(iso))
+    .replace('.', '')
+
+const LEVEL_ICON = [CircleDashed, Globe, Phone, Camera] as const
+
+/** Подпись уровня проверки с датой: та же плотность цвета, что у пина на карте */
+function LevelChip({ place }: { place: Place }) {
+  const level = placeLevel(place)
+  const Icon = LEVEL_ICON[level]
+  return (
+    <span className="level-chip" data-level={level}>
+      <Icon size={13} strokeWidth={2} aria-hidden />
+      {LEVEL_LABEL[level].full}
+      {place.verifiedAt && level > 0 && ` · ${shortDate(place.verifiedAt)}`}
+    </span>
+  )
+}
 
 export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
   const select = useMapStore((s) => s.select)
@@ -115,6 +139,21 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
         >
           {place.name}
         </h2>
+        <p className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          <LevelChip place={place} />
+          {placeStatus(place) === 'checking' && (
+            <span className="level-chip bg-amber-tint text-amber-text">
+              <CircleAlert size={13} strokeWidth={2} aria-hidden />
+              Уточняем, работает ли место
+            </span>
+          )}
+          {placeStatus(place) === 'paused' && (
+            <span className="level-chip bg-surface-2 text-ink-2">
+              <CirclePause size={13} strokeWidth={2} aria-hidden />
+              Временно не работает
+            </span>
+          )}
+        </p>
         <p className="nums mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-2">
           {place.rating && (
             <span className="inline-flex items-center gap-1 font-medium text-ink">
@@ -140,14 +179,17 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
           )}
           <span
             className={
-              status.isOpen || place.event
-                ? 'font-medium text-brand-text'
-                : status.known
-                  ? ''
-                  : 'text-ink-3'
+              placeStatus(place) === 'paused'
+                ? 'text-ink-3'
+                : status.isOpen || place.event
+                  ? 'font-medium text-brand-text'
+                  : status.known
+                    ? ''
+                    : 'text-ink-3'
             }
           >
-            {place.event?.dateLabel ?? status.label}
+            {place.event?.dateLabel ??
+              (placeStatus(place) === 'paused' ? 'Временно не работает' : status.label)}
           </span>
         </p>
       </header>
@@ -220,7 +262,7 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
       </dl>
 
       <div className="mt-4 flex flex-col gap-3">
-        {isUrgent && <UrgentNote />}
+        {isUrgent && <UrgentNote verified={isVerified(place)} />}
         <NearbyHazard place={place} />
         <PetFitBlock place={place} fits={fit.fits} reason={fit.reason} />
         {place.event && <EventBlock place={place} />}
@@ -257,10 +299,10 @@ interface ActionTileProps {
 
 /** Откуда данные: проверенные PetsPlace, OpenStreetMap или пример карточки */
 function SourceRow({ place }: { place: Place }) {
-  if (place.verifiedAt) {
+  if (place.source !== 'demo' && place.verifiedAt) {
     return (
       <InfoRow icon={<BadgeCheck size={17} strokeWidth={1.75} aria-hidden />} label="Проверка">
-        Проверено PetsPlace {dateFormatter.format(new Date(place.verifiedAt))}
+        {LEVEL_LABEL[placeLevel(place)].full} {dateFormatter.format(new Date(place.verifiedAt))}
       </InfoRow>
     )
   }
@@ -282,15 +324,17 @@ function SourceRow({ place }: { place: Place }) {
   )
 }
 
-/** Плашка срочного режима */
-function UrgentNote() {
+/** Плашка срочного режима. Непроверенный круглосуточный режим — повод позвонить до выезда */
+function UrgentNote({ verified }: { verified: boolean }) {
   return (
     <p className="flex items-start gap-2.5 rounded-lg bg-sos-tint p-3.5 text-[14px] leading-snug">
       <ShieldCheck size={18} strokeWidth={1.9} className="shrink-0 text-sos-text" aria-hidden />
       <span>
         <b className="font-semibold text-sos-text">Срочная помощь</b>
         <span className="block text-[13px] text-ink-2">
-          Адрес, часы и телефон. Позвоните по дороге, чтобы клинику предупредили.
+          {verified
+            ? 'Адрес, часы и телефон. Позвоните по дороге, чтобы клинику предупредили.'
+            : 'Круглосуточный режим — из открытых данных, мы его ещё не проверили. Позвоните перед выездом.'}
         </span>
       </span>
     </p>
@@ -577,7 +621,11 @@ function ParkBlock({ place }: { place: Place }) {
   const dogsNow = (park.dogsNow ?? 0) + (checkedIn ? 1 : 0)
   const shown = Math.min(dogsNow, AVATARS_SHOWN)
   const badges = [
-    park.fenced !== undefined && (park.fenced ? 'Огорожена' : 'Без ограждения'),
+    park.fenced !== undefined
+      ? park.fenced
+        ? 'Огорожена'
+        : 'Без ограждения'
+      : placeLevel(place) === 0 && 'Нет данных об ограждении',
     park.offLeash !== undefined && (park.offLeash ? 'Можно без поводка' : 'Только на поводке'),
     park.agility && 'Снаряды аджилити',
     park.zone && ZONE_LABEL[park.zone],
