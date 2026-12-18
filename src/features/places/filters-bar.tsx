@@ -113,6 +113,24 @@ export function ToggleChips() {
       aria-label="Фильтры"
       className="no-scrollbar fade-x -mx-5 flex gap-1.5 overflow-x-auto px-5"
     >
+      {filters.category === 'park' && (
+        <>
+          <Chip
+            pressed={filters.fencedOnly}
+            onClick={() => setFilter('fencedOnly', !filters.fencedOnly)}
+            icon={checkIcon(filters.fencedOnly)}
+          >
+            Огорожена
+          </Chip>
+          <Chip
+            pressed={filters.offLeashOnly}
+            onClick={() => setFilter('offLeashOnly', !filters.offLeashOnly)}
+            icon={checkIcon(filters.offLeashOnly)}
+          >
+            Можно без поводка
+          </Chip>
+        </>
+      )}
       <Chip
         pressed={filters.favoritesOnly}
         onClick={() => setFilter('favoritesOnly', !filters.favoritesOnly)}

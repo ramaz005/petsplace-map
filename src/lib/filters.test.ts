@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_USER_LOCATION, PETS } from '@/data/places'
 import { FIXTURE_PLACES as PLACES } from '@/test/fixture-places'
-import type { Pet } from '@/data/types'
+import type { Pet, Place } from '@/data/types'
 import {
   countByCategory,
   countClinicsWithService,
@@ -85,6 +85,34 @@ describe('filterPlaces', () => {
   it('«Подходит питомцу» убирает неподходящие места', () => {
     const results = filterPlaces(PLACES, { ...DEFAULT_FILTERS, fitsPet: true }, ctx())
     expect(results.some((r) => r.place.id === 'pf-hotel')).toBe(false)
+  })
+})
+
+describe('условия площадок', () => {
+  const park: Place = { ...byId('park-gorky'), source: 'osm' }
+  const places: Place[] = [
+    { ...park, id: 'both', park: { fenced: true, offLeash: true } },
+    { ...park, id: 'fenced', park: { fenced: true, offLeash: false } },
+    { ...park, id: 'off-leash', park: { offLeash: true } },
+    { ...park, id: 'unknown', park: undefined },
+    { ...park, id: 'demo', source: 'demo', park: { fenced: true, offLeash: true } },
+    byId('clinic-drug'),
+  ]
+  const filters = { ...DEFAULT_FILTERS, category: 'park' as const }
+
+  it('применяет каждый фильтр отдельно и пересекает условия при совместном выборе', () => {
+    const ids = (options: Partial<typeof filters>) =>
+      filterPlaces(places, { ...filters, ...options }, ctx()).map(({ place }) => place.id)
+    expect(ids({ fencedOnly: true })).toEqual(['both', 'fenced'])
+    expect(ids({ offLeashOnly: true })).toEqual(['both', 'off-leash'])
+    expect(ids({ fencedOnly: true, offLeashOnly: true })).toEqual(['both'])
+  })
+
+  it('сужает счётчик площадок и оставляет соседние категории доступными', () => {
+    const counts = countByCategory(places, { ...filters, fencedOnly: true }, ctx())
+    expect(counts.park).toBe(2)
+    expect(counts.clinic).toBe(1)
+    expect(counts.all).toBe(places.length)
   })
 })
 

@@ -12,6 +12,8 @@ export const VACCINATION_SERVICE = 'Вакцинация'
 export interface PlaceFilters {
   category: CategoryFilter
   query: string
+  fencedOnly: boolean
+  offLeashOnly: boolean
   openNow: boolean
   partnersOnly: boolean
   fitsPet: boolean
@@ -25,6 +27,8 @@ export interface PlaceFilters {
 export const DEFAULT_FILTERS: PlaceFilters = {
   category: 'all',
   query: '',
+  fencedOnly: false,
+  offLeashOnly: false,
   openNow: false,
   partnersOnly: false,
   fitsPet: false,
@@ -101,9 +105,14 @@ export function filterPlaces(
   filters: PlaceFilters,
   ctx: FilterContext,
 ): PlaceResult[] {
+  const parkFiltersActive =
+    filters.category === 'park' && (filters.fencedOnly || filters.offLeashOnly)
   const results: PlaceResult[] = []
   for (const place of places) {
     if (filters.category !== 'all' && place.category !== filters.category) continue
+    if (parkFiltersActive && place.source === 'demo') continue
+    if (parkFiltersActive && filters.fencedOnly && place.park?.fenced !== true) continue
+    if (parkFiltersActive && filters.offLeashOnly && place.park?.offLeash !== true) continue
     if (filters.service && !mayOfferService(place, filters.service)) continue
     if (!matchesQuery(place, filters.query)) continue
     if (filters.partnersOnly && !place.partner) continue
@@ -161,6 +170,9 @@ export function countByCategory(
   )) {
     counts.all += 1
     counts[place.category] += 1
+  }
+  if (filters.category === 'park' && (filters.fencedOnly || filters.offLeashOnly)) {
+    counts.park = filterPlaces(places, filters, ctx).length
   }
   if (filters.service && filters.category !== 'all') {
     counts[filters.category] = filterPlaces(places, filters, ctx).length
