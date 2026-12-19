@@ -3,14 +3,14 @@ import { useRef, useSyncExternalStore } from 'react'
 import { Logo } from '@/components/ui/logo'
 import { MapView } from '@/features/map/map-view'
 import { PetSwitcher } from '@/features/pets/pet-switcher'
-import { CategoryChips, SearchField } from '@/features/places/filters-bar'
+import { CategoryChips, DistrictSelect, SearchField } from '@/features/places/filters-bar'
 import { usePlaceResults } from '@/features/places/use-place-results'
 import { PLACES_WORD, plural } from '@/lib/plural'
 import { useMapStore, type SheetState } from '@/store/map-store'
 import { PanelContent } from './panel-content'
 
 /** Высота плавающей шапки с поиском и чипсами, px */
-const TOP_BAR_HEIGHT = 124
+const TOP_BAR_HEIGHT = 168
 const PEEK_HEIGHT = 244
 /** Свёрнутая шторка: только ручка и кнопка «Список» — карте весь экран */
 const HIDDEN_HEIGHT = 72
@@ -75,6 +75,9 @@ export function MobileLayout() {
         </div>
         <div className="pointer-events-auto">
           <CategoryChips counts={counts} floating />
+        </div>
+        <div className="pointer-events-auto self-start max-w-full">
+          <DistrictSelect floating />
         </div>
       </div>
 

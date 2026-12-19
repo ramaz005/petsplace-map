@@ -6,7 +6,7 @@ import { HazardDetails } from '@/features/hazards/hazard-details'
 import { ReportHazardDialog } from '@/features/hazards/report-hazard-dialog'
 import { LostDetails } from '@/features/lost/lost-details'
 import { ReportLostDialog } from '@/features/lost/report-lost-dialog'
-import { CategoryChips, SearchField, ToggleChips } from '@/features/places/filters-bar'
+import { CategoryChips, DistrictSelect, SearchField, ToggleChips } from '@/features/places/filters-bar'
 import { PlaceDetails } from '@/features/places/place-details'
 import { PlaceList } from '@/features/places/place-list'
 import { Recommendations } from '@/features/recommend/recommendations'
@@ -29,6 +29,7 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
   const selectedLostId = useMapStore((s) => s.selectedLostId)
   const openDialog = useMapStore((s) => s.openDialog)
   const mode = useMapStore((s) => s.mode)
+  const district = useMapStore((s) => s.filters.district)
   const setView = useMapStore((s) => s.setView)
   const selectedHazard = useMapStore((s) => s.hazards.find((h) => h.id === s.selectedHazardId))
   const selectedPlace = PLACES.find((p) => p.id === selectedId)
@@ -44,10 +45,11 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
       <ReminderCard />
       <SeasonTip />
       {mode === 'browse' && <WalkCard />}
-      {mode === 'browse' && <Recommendations />}
+      {mode === 'browse' && !district && <Recommendations />}
       {variant === 'desktop' && (
         <div className="mt-1 flex flex-col gap-3">
           <SearchField />
+          <DistrictSelect />
           <CategoryChips counts={counts} />
         </div>
       )}

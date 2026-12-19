@@ -148,6 +148,16 @@ export const useMapStore = create<MapState>()((set) => ({
   setFilter: (key, value) =>
     set((s) => {
       const filters = { ...s.filters, [key]: value }
+      if (key === 'district') {
+        return {
+          filters,
+          mode: s.mode === 'urgent' ? 'browse' : s.mode,
+          selectedId: null,
+          selectedLostId: null,
+          selectedHazardId: null,
+          hoveredId: null,
+        }
+      }
       if (key === 'category' && value !== 'park') {
         filters.fencedOnly = false
         filters.offLeashOnly = false

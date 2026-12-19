@@ -1,5 +1,6 @@
-import { Check, Heart, Search, X } from 'lucide-react'
+import { Check, Heart, MapPin, Search, X } from 'lucide-react'
 import { Chip } from '@/components/ui/chip'
+import { DISTRICTS } from '@/lib/districts'
 import type { CategoryFilter } from '@/lib/filters'
 import { PLACES } from '@/data/places'
 import { useActivePet, useMapStore } from '@/store/map-store'
@@ -51,6 +52,33 @@ export function SearchField({ floating = false }: { floating?: boolean }) {
           <X size={15} strokeWidth={1.75} aria-hidden />
         </button>
       )}
+    </label>
+  )
+}
+
+export function DistrictSelect({ floating = false }: { floating?: boolean }) {
+  const district = useMapStore((s) => s.filters.district)
+  const setFilter = useMapStore((s) => s.setFilter)
+  return (
+    <label
+      className={`flex min-w-0 items-center gap-2 rounded-full px-3 text-ink ${
+        floating ? 'glass hairline h-9 shadow-2' : 'h-10 bg-surface-2'
+      }`}
+    >
+      <MapPin size={16} className="shrink-0 text-ink-3" aria-hidden />
+      <span className="shrink-0 text-[13px] text-ink-2">Район</span>
+      <select
+        value={district}
+        onChange={(event) => setFilter('district', event.target.value)}
+        className="h-full min-w-0 flex-1 rounded-full bg-transparent text-[14px] font-medium focus-visible:ring-2 focus-visible:ring-brand/60"
+      >
+        <option value="">Вся Москва</option>
+        {DISTRICTS.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
     </label>
   )
 }

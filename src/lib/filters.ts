@@ -11,6 +11,7 @@ export const VACCINATION_SERVICE = 'Вакцинация'
 
 export interface PlaceFilters {
   category: CategoryFilter
+  district: string
   query: string
   fencedOnly: boolean
   offLeashOnly: boolean
@@ -26,6 +27,7 @@ export interface PlaceFilters {
 
 export const DEFAULT_FILTERS: PlaceFilters = {
   category: 'all',
+  district: '',
   query: '',
   fencedOnly: false,
   offLeashOnly: false,
@@ -110,6 +112,7 @@ export function filterPlaces(
   const results: PlaceResult[] = []
   for (const place of places) {
     if (filters.category !== 'all' && place.category !== filters.category) continue
+    if (filters.district && (place.district !== filters.district || place.source === 'demo')) continue
     if (parkFiltersActive && place.source === 'demo') continue
     if (parkFiltersActive && filters.fencedOnly && place.park?.fenced !== true) continue
     if (parkFiltersActive && filters.offLeashOnly && place.park?.offLeash !== true) continue

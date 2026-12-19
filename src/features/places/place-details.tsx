@@ -26,13 +26,13 @@ import { useState, type ReactNode } from 'react'
 import { DogIcon } from '@/components/icons/pp-icons'
 import { Badge } from '@/components/ui/badge'
 import { OSM_DATA_DATE } from '@/data/osm-places'
-import { DEMO_USER_LOCATION } from '@/data/places'
 import type { Place } from '@/data/types'
 import { HAZARD_META } from '@/data/hazards'
 import { adLabel } from '@/lib/ad-label'
 import { isVerified, LEVEL_LABEL, placeLevel, placeStatus } from '@/lib/level'
 import { hasService, petFit, VACCINATION_SERVICE } from '@/lib/filters'
 import { formatHoursAgo, hazardsNear } from '@/lib/hazards'
+import { searchOrigin } from '@/lib/districts'
 import { distanceMeters, formatDistance, formatTravel } from '@/lib/geo'
 import { phoneHref, yandexRouteUrl } from '@/lib/links'
 import { DAYS, DOGS, plural, REVIEWS } from '@/lib/plural'
@@ -81,7 +81,9 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
 
   const meta = CATEGORY_META[place.category]
   const Icon = meta.icon
-  const distance = distanceMeters(DEMO_USER_LOCATION, place)
+  const district = useMapStore((s) => s.filters.district)
+  const selectedDistrict = mode === 'urgent' ? '' : district
+  const distance = distanceMeters(searchOrigin(selectedDistrict), place)
   const status = openStatus(place.hours, minutes)
   const fit = petFit(place, pet)
   // Срочный режим: в карточке только адрес, часы и телефон
@@ -237,7 +239,7 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
           {place.address}
           <span className="nums block text-ink-3">
             {place.district ? `${place.district} · ` : ''}
-            {formatDistance(distance)} от вас
+            {formatDistance(distance)} {selectedDistrict ? 'от точки района' : 'от стартовой точки'}
           </span>
         </InfoRow>
         <InfoRow icon={<Clock size={17} strokeWidth={1.75} aria-hidden />} label="Часы работы">

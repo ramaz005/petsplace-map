@@ -23,6 +23,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { DEMO_USER_LOCATION, LOST_PETS, PLACES } from '@/data/places'
 import type { Place } from '@/data/types'
+import { districtBounds } from '@/lib/districts'
 import { distanceMeters, formatDistance } from '@/lib/geo'
 import { plural } from '@/lib/plural'
 import { nearestAlwaysOpenClinic, type PlaceResult } from '@/lib/filters'
@@ -479,6 +480,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
 
   // 8. Поиск: камера на найденные места — набрали «Хамовники», карта показывает район
   const query = useMapStore((s) => s.filters.query.trim())
+  const district = useMapStore((s) => s.filters.district)
   let searchBox = ''
   if (query && results.length > 0) {
     let [w, s, e, n] = [180, 90, -180, -90]
@@ -489,6 +491,8 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       n = Math.max(n, place.lat)
     }
     searchBox = [w, s, e, n].map((v) => v.toFixed(4)).join(',')
+  } else if (district && mode === 'browse' && !selectedId && !selectedLostId && !selectedHazardId) {
+    searchBox = districtBounds(district)?.join(',') ?? ''
   }
   useEffect(() => {
     if (!map || !searchBox) return

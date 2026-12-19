@@ -88,6 +88,27 @@ describe('filterPlaces', () => {
   })
 })
 
+describe('выбор района', () => {
+  it('ограничивает выдачу и счётчики, сохраняя поиск по названию', () => {
+    const park: Place = {
+      ...byId('park-gorky'),
+      name: 'Площадка у парка',
+      source: 'osm',
+      district: 'район Хамовники',
+    }
+    const places: Place[] = [
+      park,
+      { ...park, id: 'outside', district: 'район Арбат' },
+      { ...park, id: 'example', source: 'demo' },
+      { ...park, id: 'unknown', district: undefined },
+    ]
+    const filters = { ...DEFAULT_FILTERS, district: 'район Хамовники', query: 'площадка' }
+    expect(filterPlaces(places, filters, ctx()).map(({ place }) => place.id)).toEqual([park.id])
+    expect(countByCategory(places, filters, ctx()).park).toBe(1)
+    expect(filterPlaces(places, { ...filters, district: '' }, ctx())).toHaveLength(4)
+  })
+})
+
 describe('условия площадок', () => {
   const park: Place = { ...byId('park-gorky'), source: 'osm' }
   const places: Place[] = [

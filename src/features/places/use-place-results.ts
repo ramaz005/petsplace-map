@@ -1,4 +1,5 @@
-import { DEMO_USER_LOCATION, PLACES } from '@/data/places'
+import { PLACES } from '@/data/places'
+import { searchOrigin } from '@/lib/districts'
 import { countByCategory, filterPlaces, type FilterContext } from '@/lib/filters'
 import { useMoscowMinutes } from '@/lib/use-moscow-minutes'
 import { useActivePet, useMapStore } from '@/store/map-store'
@@ -13,7 +14,7 @@ export function usePlaceResults() {
   const ctx: FilterContext = {
     pet,
     minutes,
-    origin: DEMO_USER_LOCATION,
+    origin: searchOrigin(filters.district),
     favorites,
   }
 
