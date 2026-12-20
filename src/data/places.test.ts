@@ -35,6 +35,12 @@ describe('данные карты', () => {
     }
   })
 
+  it('ограждение на Большой Марьинской не подтверждает правила выгула', () => {
+    const park = real.find((place) => place.name.includes('Большая Марьинская') && place.park)
+    expect(park?.park?.fenced).toBe(true)
+    expect(park?.park?.offLeash).toBeUndefined()
+  })
+
   it('партнёры с акциями — только среди примеров', () => {
     const partners = PLACES.filter((p) => p.partner)
     expect(partners.length).toBeGreaterThan(0)

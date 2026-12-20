@@ -3,7 +3,7 @@ import { useRef, useSyncExternalStore } from 'react'
 import { Logo } from '@/components/ui/logo'
 import { MapView } from '@/features/map/map-view'
 import { PetSwitcher } from '@/features/pets/pet-switcher'
-import { CategoryChips, DistrictSelect, SearchField } from '@/features/places/filters-bar'
+import { CategoryChips, DistrictSelect, MobileParkFilters, SearchField } from '@/features/places/filters-bar'
 import { usePlaceResults } from '@/features/places/use-place-results'
 import { PLACES_WORD, plural } from '@/lib/plural'
 import { useMapStore, type SheetState } from '@/store/map-store'
@@ -32,6 +32,7 @@ const ORDER: SheetState[] = ['hidden', 'peek', 'half', 'full']
 /** Телефон: карта на весь экран, поиск парит сверху, список — шторка снизу */
 export function MobileLayout() {
   const { results, counts, minutes } = usePlaceResults()
+  const category = useMapStore((s) => s.filters.category)
   const sheet = useMapStore((s) => s.sheet)
   const setSheet = useMapStore((s) => s.setSheet)
   const viewportHeight = useViewportHeight()
@@ -76,8 +77,15 @@ export function MobileLayout() {
         <div className="pointer-events-auto">
           <CategoryChips counts={counts} floating />
         </div>
-        <div className="pointer-events-auto self-start max-w-full">
-          <DistrictSelect floating />
+        <div className="flex items-center justify-between gap-2">
+          <div className="pointer-events-auto min-w-0">
+            <DistrictSelect floating />
+          </div>
+          {category === 'park' && (
+            <div className="pointer-events-auto shrink-0">
+              <MobileParkFilters />
+            </div>
+          )}
         </div>
       </div>
 

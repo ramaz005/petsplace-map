@@ -53,7 +53,7 @@ export function PanelContent({ results, counts, minutes, variant }: PanelContent
           <CategoryChips counts={counts} />
         </div>
       )}
-      <ToggleChips />
+      <ToggleChips showParkFilters={variant === 'desktop'} />
       <PlaceList results={results} minutes={minutes} />
       {variant === 'mobile' && (
         <button

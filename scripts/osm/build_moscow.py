@@ -326,9 +326,9 @@ for it in kept:
     if cat == 'park':
         park = {}
         if t.get('barrier') == 'fence':
-            # Без поводка можно только на огороженной площадке (498-ФЗ, ст. 13)
             park['fenced'] = True
-            park['offLeash'] = True
+        if t.get('dog') in ('leashed', 'unleashed'):
+            park['offLeash'] = t['dog'] == 'unleashed'
         if t.get('lit') in ('yes', 'no'):
             park['lit'] = t['lit'] == 'yes'
         place['park'] = park

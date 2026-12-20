@@ -270,7 +270,7 @@ export function PlaceDetails({ place, minutes }: PlaceDetailsProps) {
         {place.event && <EventBlock place={place} />}
         {place.partner && !hideOffers && <PartnerTicket place={place} />}
         {place.category === 'clinic' && <ClinicBlock place={place} showVaccineHint={!isUrgent} />}
-        {place.park && <ParkBlock place={place} />}
+        {place.category === 'park' && <ParkBlock place={place} />}
       </div>
 
       <button
@@ -618,21 +618,19 @@ function ParkBlock({ place }: { place: Place }) {
   const checkedIn = useMapStore((s) => s.checkins.includes(place.id))
   const toggleCheckin = useMapStore((s) => s.toggleCheckin)
   const pushToast = useMapStore((s) => s.pushToast)
-  if (!place.park) return null
-  const { park } = place
+  const park = place.park ?? {}
   const dogsNow = (park.dogsNow ?? 0) + (checkedIn ? 1 : 0)
   const shown = Math.min(dogsNow, AVATARS_SHOWN)
-  const badges = [
-    park.fenced !== undefined
-      ? park.fenced
-        ? 'Огорожена'
-        : 'Без ограждения'
-      : placeLevel(place) === 0 && 'Нет данных об ограждении',
-    park.offLeash !== undefined && (park.offLeash ? 'Можно без поводка' : 'Только на поводке'),
-    park.agility && 'Снаряды аджилити',
-    park.zone && ZONE_LABEL[park.zone],
-    park.lit && 'Освещена вечером',
-  ].filter((badge): badge is string => Boolean(badge))
+  const condition = (value: boolean | undefined, yes: string, no: string) =>
+    value === undefined ? 'Нет сведений' : value ? yes : no
+  const rows = [
+    ['Ограждение', condition(park.fenced, 'Огорожена', 'Без ограждения')],
+    ['Поводок', condition(park.offLeash, 'Можно без поводка', 'Только на поводке')],
+    ['Освещение', condition(park.lit, 'Есть', 'Нет')],
+  ]
+  const badges = [park.agility && 'Снаряды аджилити', park.zone && ZONE_LABEL[park.zone]].filter(
+    (badge): badge is string => Boolean(badge),
+  )
 
   return (
     <section className="rounded-lg bg-amber-tint p-4">
@@ -667,6 +665,14 @@ function ParkBlock({ place }: { place: Place }) {
           </span>
         </span>
       </div>
+      <dl className="mt-3 divide-y divide-amber-text/15 text-[13px]">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3 py-1.5">
+            <dt className="text-amber-text">{label}</dt>
+            <dd className="text-right font-medium text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
       {badges.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {badges.map((badge) => (

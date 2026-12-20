@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 interface DialogProps {
   open: boolean
@@ -15,6 +15,7 @@ interface DialogProps {
  */
 export function Dialog({ open, title, description, onClose, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
 
   useEffect(() => {
     const dialog = ref.current
@@ -27,13 +28,13 @@ export function Dialog({ open, title, description, onClose, children }: DialogPr
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       className="m-auto w-[min(540px,calc(100vw-24px))] rounded-xl border-0 bg-surface p-0 text-ink shadow-3 open:animate-pop"
     >
       <div className="flex max-h-[min(88dvh,780px)] flex-col">
         <header className="flex items-start gap-4 px-6 pt-6 pb-2">
           <div className="min-w-0 flex-1">
-            <h2 id="dialog-title" className="text-[22px] font-semibold tracking-[-0.02em]">
+            <h2 id={titleId} className="text-[22px] font-semibold tracking-[-0.02em]">
               {title}
             </h2>
             {description && (

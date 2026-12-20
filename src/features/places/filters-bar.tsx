@@ -1,5 +1,7 @@
-import { Check, Heart, MapPin, Search, X } from 'lucide-react'
+import { Check, Heart, MapPin, Search, SlidersHorizontal, X } from 'lucide-react'
+import { useState } from 'react'
 import { Chip } from '@/components/ui/chip'
+import { Dialog } from '@/components/ui/dialog'
 import { DISTRICTS } from '@/lib/districts'
 import type { CategoryFilter } from '@/lib/filters'
 import { PLACES } from '@/data/places'
@@ -130,7 +132,54 @@ export function CategoryChips({ counts, floating = false }: CategoryChipsProps) 
 const checkIcon = (on: boolean) =>
   on ? <Check size={14} strokeWidth={2} aria-hidden /> : undefined
 
-export function ToggleChips() {
+function ParkChips() {
+  const fenced = useMapStore((s) => s.filters.fencedOnly)
+  const offLeash = useMapStore((s) => s.filters.offLeashOnly)
+  const setFilter = useMapStore((s) => s.setFilter)
+  return (
+    <>
+      <Chip
+        pressed={fenced}
+        onClick={() => setFilter('fencedOnly', !fenced)}
+        icon={checkIcon(fenced)}
+      >
+        Огорожена
+      </Chip>
+      <Chip
+        pressed={offLeash}
+        onClick={() => setFilter('offLeashOnly', !offLeash)}
+        icon={checkIcon(offLeash)}
+      >
+        Можно без поводка
+      </Chip>
+    </>
+  )
+}
+
+export function MobileParkFilters() {
+  const [open, setOpen] = useState(false)
+  const count = useMapStore((s) => Number(s.filters.fencedOnly) + Number(s.filters.offLeashOnly))
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+        className="press glass hairline inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-ink shadow-1"
+      >
+        <SlidersHorizontal size={15} strokeWidth={1.75} aria-hidden />
+        Фильтры{count > 0 && <span className="nums">{count}</span>}
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Фильтры площадок">
+        <div role="group" aria-label="Условия выгула" className="flex flex-wrap gap-2">
+          <ParkChips />
+        </div>
+      </Dialog>
+    </>
+  )
+}
+
+export function ToggleChips({ showParkFilters = true }: { showParkFilters?: boolean }) {
   const pet = useActivePet()
   const favoritesCount = useMapStore((s) => s.favorites.length)
   const filters = useMapStore((s) => s.filters)
@@ -141,24 +190,7 @@ export function ToggleChips() {
       aria-label="Фильтры"
       className="no-scrollbar fade-x -mx-5 flex gap-1.5 overflow-x-auto px-5"
     >
-      {filters.category === 'park' && (
-        <>
-          <Chip
-            pressed={filters.fencedOnly}
-            onClick={() => setFilter('fencedOnly', !filters.fencedOnly)}
-            icon={checkIcon(filters.fencedOnly)}
-          >
-            Огорожена
-          </Chip>
-          <Chip
-            pressed={filters.offLeashOnly}
-            onClick={() => setFilter('offLeashOnly', !filters.offLeashOnly)}
-            icon={checkIcon(filters.offLeashOnly)}
-          >
-            Можно без поводка
-          </Chip>
-        </>
-      )}
+      {showParkFilters && filters.category === 'park' && <ParkChips />}
       <Chip
         pressed={filters.favoritesOnly}
         onClick={() => setFilter('favoritesOnly', !filters.favoritesOnly)}
