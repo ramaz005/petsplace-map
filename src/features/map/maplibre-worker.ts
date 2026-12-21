@@ -25,6 +25,9 @@ export function configureMaplibreWorker(): Promise<void> {
     }
     const { default: url } = await import('maplibre-gl/dist/maplibre-gl-worker.mjs?url')
     setWorkerUrl(url)
-  })()
+  })().catch((error: unknown) => {
+    ready = null
+    throw error
+  })
   return ready
 }

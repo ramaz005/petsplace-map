@@ -125,7 +125,19 @@ interface MapViewProps {
   hideFabs: boolean
 }
 
-export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }: MapViewProps) {
+export function MapView(props: MapViewProps) {
+  const [attempt, setAttempt] = useState(0)
+  return <MapViewInstance key={attempt} {...props} onRetry={() => setAttempt((n) => n + 1)} />
+}
+
+function MapViewInstance({
+  results,
+  isDesktop,
+  bottomInset,
+  topInset,
+  hideFabs,
+  onRetry,
+}: MapViewProps & { onRetry: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<MapLibreMap | null>(null)
   const [basemap, setBasemap] = useState<BasemapState>('loading')
@@ -268,7 +280,9 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
         })
         setMap(current)
       })
-      .catch(() => setBasemap('error'))
+      .catch(() => {
+        if (!disposed) setBasemap('error')
+      })
 
     return () => {
       disposed = true
@@ -531,7 +545,7 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       <div ref={containerRef} className="h-full w-full" aria-label="Карта мест для питомцев" />
 
       {basemap === 'loading' && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
+        <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center">
           <span className="glass rounded-full px-4 py-2 text-[14px] text-ink-2 shadow-2">
             Загружаем карту…
           </span>
@@ -539,7 +553,6 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
       )}
       {basemap === 'error' && (
         <div
-          role="alert"
           className="absolute z-10 w-[min(400px,calc(100%-24px))] rounded-lg bg-surface p-4 text-[14px] shadow-3"
           style={
             isDesktop
@@ -547,10 +560,17 @@ export function MapView({ results, isDesktop, bottomInset, topInset, hideFabs }:
               : { top: controlsTop + 60, left: 12 }
           }
         >
-          <p className="font-semibold">Подложка карты не загрузилась</p>
-          <p className="mt-1 text-ink-2">
-            Места и фильтры работают. Проверьте интернет или откройте демо по ссылке Vercel.
-          </p>
+          <div role="alert">
+            <p className="font-semibold">Подложка карты не загрузилась</p>
+            <p className="mt-1 text-ink-2">Можно продолжить поиск в списке мест.</p>
+          </div>
+          <button
+            type="button"
+            onClick={onRetry}
+            className="press mt-3 inline-flex min-h-10 items-center rounded-full bg-primary px-4 font-semibold text-on-primary hover:bg-primary-hover"
+          >
+            Повторить загрузку
+          </button>
         </div>
       )}
 
